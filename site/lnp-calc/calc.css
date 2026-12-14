@@ -83,8 +83,17 @@
 .go:disabled:hover{background:none}
 .go.flash{background:#1F8A4C;color:#fff;border-color:#1F8A4C}
 
+.autosave-hint{margin:10px 0 0;font-size:13px;color:var(--faint)}
+
 .err{margin:16px 0 0;color:#B23B2E;font-size:14px;font-weight:500}
 .err[hidden]{display:none}
+
+/* ---- full parameter summary inside the result card ---- */
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px;margin-top:6px}
+.sum{display:flex;flex-direction:column;gap:3px;background:var(--raised);border-radius:10px;padding:9px 13px;
+  box-shadow:0 0 0 1px rgba(21,40,64,.06);min-width:0}
+.sum-k{font-size:11px;font-weight:500;color:var(--soft);text-transform:uppercase;letter-spacing:.03em}
+.sum-v{font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 
 /* ---- result card ---- */
 .result-card{margin-top:24px;border:1px solid rgba(10,111,194,.18);border-radius:16px;

@@ -165,10 +165,10 @@ function buildPanel(kind) {
         <span class="field-label">Formulation Name</span>
         <input type="text" id="${kind}-name" placeholder="e.g. ${naShort}-SM102-run1">
       </label>
-      <button type="button" class="go" id="${kind}-calc">📊 Calculate</button>
-      <button type="button" class="go ghost" id="${kind}-save" disabled>💾 Save to history</button>
-      <button type="button" class="go ghost" id="${kind}-copy" disabled>📋 Copy result</button>
+      <button type="button" class="go" id="${kind}-calc">📊 Calculate &amp; save</button>
+      <button type="button" class="go ghost" id="${kind}-copy" disabled>📋 Copy all</button>
     </div>
+    <p class="autosave-hint">Every calculation is added to the history below automatically.</p>
     <p class="err" id="${kind}-err" hidden></p>
 
     <div id="${kind}-result"></div>
@@ -229,11 +229,6 @@ function buildPanel(kind) {
   ['np', 'ion_mw', 'amines'].forEach((id) => $(id).addEventListener('input', updateMassInfo));
   syncMode();
 
-  function setSavable(on) {
-    $('save').disabled = !on;
-    $('copy').disabled = !on;
-  }
-
   // Compute a run from the current inputs; returns null (and shows the error) if invalid.
   function compute() {
     $('err').hidden = true;
@@ -258,10 +253,20 @@ function buildPanel(kind) {
 
   function calculate() {
     const r = compute();
-    if (!r) { setSavable(false); pending = null; return; }
+    if (!r) { $('copy').disabled = true; pending = null; return; }
     pending = r;
     renderResult(r);
-    setSavable(true);
+    $('copy').disabled = false;
+    // Auto-save to history; skip only an exact repeat of the previous run.
+    const rec = recordOf(r);
+    const last = history[history.length - 1];
+    if (!last || JSON.stringify(last) !== JSON.stringify(rec)) {
+      history.push(rec);
+      renderHistory();
+      flash($('calc'), '✓ Saved to history');
+    } else {
+      flash($('calc'), '✓ Calculated');
+    }
   }
 
   function renderResult(r) {
@@ -307,6 +312,26 @@ function buildPanel(kind) {
     </div>`;
     html += '</div>';
     if (bulk) html += '<p class="caption">Ethanol-phase master mix excludes the ionizable lipid (added separately). Buffer factors: ethanol phase ×1.5, aqueous phase ×1.2.</p>';
+
+    // Full parameter summary, so the whole run is on screen without the history table.
+    const comp = $('components').textContent;
+    const summary = [
+      ['Name', r.name],
+      ['Preset', r.preset],
+      ['Components', comp],
+      [`${naShort} scale`, `${f2(scale)} μg`],
+      [`${naShort} stock`, `${val('stock')} μg/μL`],
+      ['N/P ratio', np.toFixed(3)],
+      ['Mass ratio', fmtRatio(massR)],
+      ['Aqueous : Ethanol', `${val('aq')} : 1`],
+      ['Bulk times', `×${times}`],
+      ['Amines / lipid', `${val('amines')}`],
+      ['Molar % · Ion/Helper/Chol/PEG', `${val('ion_ratio')} / ${val('helper_ratio')} / ${val('chol_ratio')} / ${val('peg_ratio')}`],
+      ['MW · Ion/Helper/Chol/PEG', `${val('ion_mw')} / ${val('helper_mw')} / ${val('chol_mw')} / ${val('peg_mw')}`],
+    ];
+    html += '<h3>Formulation summary</h3><div class="summary-grid">';
+    html += summary.map(([k, vv]) => `<div class="sum"><span class="sum-k">${k}</span><span class="sum-v">${vv}</span></div>`).join('');
+    html += '</div>';
     html += '</div>';
     $('result').innerHTML = html;
   }
@@ -332,34 +357,42 @@ function buildPanel(kind) {
     return rec;
   }
 
-  function save() {
-    if (!pending) return;
-    history.push(recordOf(pending));
-    renderHistory();
-    flash($('save'), '✓ Saved');
-    document.getElementById(`${kind}-history-wrap`).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-
-  // Copy a plain-text summary of the current result for pasting into a lab notebook.
+  // Copy a complete plain-text report of the current run for a lab notebook.
   function copyResult() {
     if (!pending) return;
     const { v, np, scale, times, massR, name, preset } = pending;
-    const lines = [
+    const comp = $('components').textContent;
+    const pad = (s) => String(s).padEnd(18);
+    const L = [
       `LNP ${naShort} formulation — ${name}`,
-      `Preset: ${preset}`,
-      `${naShort}: ${f2(scale)} μg · N/P ${np.toFixed(3)} · Mass ratio ${fmtRatio(massR)}${times > 1 ? ` · Bulk ×${times}` : ''}`,
+      `Preset: ${preset} (${comp})`,
+      `${naShort} scale ${f2(scale)} µg · stock ${val('stock')} µg/µL`,
+      `N/P ${np.toFixed(3)} · Mass ratio ${fmtRatio(massR)} · Aqueous:Ethanol ${val('aq')}:1 · Amines/lipid ${val('amines')}`,
+      `Molar % (Ion/Helper/Chol/PEG) ${val('ion_ratio')}/${val('helper_ratio')}/${val('chol_ratio')}/${val('peg_ratio')}`,
+      `MW (Ion/Helper/Chol/PEG) ${val('ion_mw')}/${val('helper_mw')}/${val('chol_mw')}/${val('peg_mw')}`,
       '',
-      `Ionizable Lipid   ${f2(v.ionVol)} μL`,
-      `Helper Lipid      ${f2(v.helperVol)} μL`,
-      `Cholesterol       ${f2(v.cholVol)} μL`,
-      `PEG-Lipid         ${f2(v.pegVol)} μL`,
-      `Ethanol           ${f2(v.ethanol)} μL`,
-      `${naShort.padEnd(17)} ${f2(v.naVol)} μL`,
-      `Citrate           ${f2(v.citrateVol)} μL`,
-      `Water             ${f2(v.waterVol)} μL`,
-      `Target LNP volume ${f2(v.ethanolPhase + v.aqueousPhase)} μL`,
+      'Ethanol phase (µL)',
+      `  ${pad('Ionizable Lipid')}${f2(v.ionVol)}`,
+      `  ${pad('Helper Lipid')}${f2(v.helperVol)}`,
+      `  ${pad('Cholesterol')}${f2(v.cholVol)}`,
+      `  ${pad('PEG-Lipid')}${f2(v.pegVol)}`,
+      `  ${pad('Ethanol')}${f2(v.ethanol)}`,
+      `  ${pad('Phase total')}${f2(v.ethanolPhase)}`,
+      'Aqueous phase (µL)',
+      `  ${pad(naShort)}${f2(v.naVol)}`,
+      `  ${pad('Citrate')}${f2(v.citrateVol)}`,
+      `  ${pad('Water')}${f2(v.waterVol)}`,
+      `  ${pad('Phase total')}${f2(v.aqueousPhase)}`,
+      `Target LNP volume ${f2(v.ethanolPhase + v.aqueousPhase)} µL`,
     ];
-    const text = lines.join('\n');
+    if (times > 1) {
+      L.push('', `Bulk ×${times}:`,
+        `  Ethanol master mix ×${times} (1.5×): ${f2(v.ethanolMasterMix * times * 1.5)} µL (+ ion lipid ${f2(v.ionVol * times * 1.5)} µL separately)`,
+        `  Ethanol phase total ×${times} (1.5×): ${f2(v.ethanolPhase * times * 1.5)} µL`,
+        `  Aqueous master mix ×${times} (1.2×): ${f2(v.aqueousMasterMix * times * 1.2)} µL`,
+        `  Aqueous phase total ×${times} (1.2×): ${f2(v.aqueousPhase * times * 1.2)} µL`);
+    }
+    const text = L.join('\n');
     const done = () => flash($('copy'), '✓ Copied');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
@@ -382,7 +415,6 @@ function buildPanel(kind) {
   }
 
   $('calc').addEventListener('click', calculate);
-  $('save').addEventListener('click', save);
   $('copy').addEventListener('click', copyResult);
   // Enter anywhere in the panel's inputs recalculates for quick iteration.
   panel.addEventListener('keydown', (e) => {
