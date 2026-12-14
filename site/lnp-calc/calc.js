@@ -162,8 +162,8 @@ function buildPanel(kind) {
 
     <div class="actions">
       <label class="field name-field">
-        <span class="field-label">Formulation Name</span>
-        <input type="text" id="${kind}-name" placeholder="e.g. ${naShort}-SM102-run1">
+        <span class="field-label">Formulation Name <span class="opt">(optional — auto-named if blank)</span></span>
+        <input type="text" id="${kind}-name" placeholder="auto: ${naShort}-SM-102-1">
       </label>
       <button type="button" class="go" id="${kind}-calc">📊 Calculate &amp; save</button>
       <button type="button" class="go ghost" id="${kind}-copy" disabled>📋 Copy all</button>
@@ -248,7 +248,11 @@ function buildPanel(kind) {
       ionRatio: val('ion_ratio'), helperRatio: val('helper_ratio'), cholRatio: val('chol_ratio'), pegRatio: val('peg_ratio'),
     });
     const { np } = npRatio(scale, v.ionMoles, amines);
-    return { v, np, scale, amines, times, massR, name: $('name').value || 'Unnamed', preset: $('preset').value };
+    const preset = $('preset').value;
+    // Auto-name when the field is blank, so one click records a run with no typing.
+    const typed = $('name').value.trim();
+    const name = typed || `${naShort}-${preset.split(' (')[0]}-${history.length + 1}`;
+    return { v, np, scale, amines, times, massR, name, preset };
   }
 
   function calculate() {
