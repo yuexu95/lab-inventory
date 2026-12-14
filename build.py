@@ -15,6 +15,7 @@ Output goes to dist/ :
   dist/index.html, style.css   landing page and shared styles, from site/
   dist/summary.json            section counts and the build time
   dist/<slug>/                 one folder per section: its page and data.json
+  dist/dataviz/                the Prism template picker, a single static page
   dist/lnp/app/                the LNP Streamlit app, from lnp/, plus files.json;
                                site/lnp/index.html runs it in the browser (stlite)
 """
@@ -70,6 +71,14 @@ def link_sheets(dist):
         filled = re.sub(r"\{\{sheet:([\w-]+)\}\}", fill, text)
         if filled != text:
             page.write_text(filled, encoding="utf-8")
+
+
+def count_prism_templates(page):
+    """Count the Prism templates the picker page knows (its `const T = {...}`)."""
+    match = re.search(r"^const T = \{(.*?)\};", page.read_text(encoding="utf-8"), re.M)
+    if not match:
+        sys.exit(f"Could not find the template list (const T = {{...}}) in {page}")
+    return len(re.findall(r'"\d{3}"\s*:', match.group(1)))
 
 
 def build_lnp(out_dir):
@@ -145,6 +154,17 @@ def main():
             "blurb": "N/P ratio and volume calculators, FDA-approved formulations, "
             "and a DOE designer for high-throughput LNP screens.",
             "count": build_lnp(DIST / "lnp" / "app"),
+        }
+    )
+
+    summary.append(
+        {
+            "slug": "dataviz",
+            "title": "Data visualization",
+            "unit": " Prism templates",
+            "blurb": "Paste data from Excel to get the right GraphPad Prism template: "
+            "the table type, the graph, and where to find it in the lab's catalog.",
+            "count": count_prism_templates(DIST / "dataviz" / "index.html"),
         }
     )
 

@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prism 模板选择器 · Lab Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: two-pane bench — paste + detected structure on the left, ranked template picks on the right; stacks on phones */
+:root{
+  --bg:#f3f5f6; --panel:#ffffff; --fg:#17232a; --muted:#5d6d76; --line:#d9e0e4;
+  --accent:#0d6b7a; --accent-soft:#e1f0f2; --chip:#eef2f4; --warn:#a15c00; --warn-soft:#fbf0de;
+  --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1619; --panel:#162126; --fg:#e3eaed; --muted:#93a4ac; --line:#26353c;
+  --accent:#4fb8c7; --accent-soft:#17343a; --chip:#1d2b31; --warn:#e8a64a; --warn-soft:#33270f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1619; --panel:#162126; --fg:#e3eaed; --muted:#93a4ac; --line:#26353c;
+  --accent:#4fb8c7; --accent-soft:#17343a; --chip:#1d2b31; --warn:#e8a64a; --warn-soft:#33270f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.55;margin:0}
+.wrap{max-width:calc(1180px + 2 * max(16px,env(safe-area-inset-left,0px)));margin:0 auto;display:grid;gap:20px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px}
+/* Lab Inventory site nav, in this page's own colours (dark mode included) */
+.topnav{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line);
+  padding:12px max(28px,env(safe-area-inset-right,0px)) 12px max(28px,env(safe-area-inset-left,0px));
+  font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;line-height:1.4}
+.topnav a{color:var(--muted);text-decoration:none}
+.topnav a:hover{color:var(--fg)}
+.topnav a.here{color:var(--fg);font-weight:600}
+.topnav .brand{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--fg);margin-right:8px}
+@media (max-width:860px){.topnav{padding-left:16px;padding-right:16px}}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+header > div{min-width:0}
+header h1{margin:0;font-size:1.6rem;font-weight:700;text-wrap:balance;letter-spacing:.01em}
+header p{margin:4px 0 0;color:var(--muted);max-width:66ch}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dl{font-size:.82rem;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:4px 12px;text-decoration:none;white-space:nowrap}
+.dl:hover{background:var(--accent-soft)}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.lang button{border:0;border-radius:0;padding:5px 14px;background:var(--panel)}
+.lang button.on{background:var(--accent);color:var(--panel)}
+.lang button.on:hover{color:var(--panel)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px;min-width:0}
+.label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+textarea{width:100%;min-height:210px;resize:vertical;font-family:var(--mono);font-size:.82rem;line-height:1.5;
+  background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;tab-size:12}
+textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select{font:inherit;font-size:.88rem;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button{font:inherit;font-size:.82rem;cursor:pointer;background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.note{font-size:.8rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.78rem;background:var(--chip);border-radius:5px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.chip b{font-weight:600}
+.structure{border-left:3px solid var(--accent);padding:8px 12px;background:var(--accent-soft);border-radius:0 6px 6px 0}
+.structure strong{display:block;font-size:1.02rem}
+.structure span{font-size:.85rem;color:var(--muted)}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:6px;max-height:230px}
+table{border-collapse:collapse;font-family:var(--mono);font-size:.75rem;font-variant-numeric:tabular-nums;width:max-content;min-width:100%}
+th,td{padding:3px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:600}
+td.t,th.t{text-align:left}
+ol.recs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:12px 14px;border:1px solid var(--line);border-radius:8px}
+.rec.top{border-color:var(--accent);background:var(--accent-soft)}
+.num{font-family:var(--mono);font-weight:600;font-size:1.05rem;color:var(--accent)}
+.name{font-weight:600;min-width:0}
+.name small{display:block;font-weight:400;font-size:.76rem;color:var(--muted)}
+.pg{font-size:.75rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.why{grid-column:2/4;font-size:.84rem;color:var(--muted)}
+.file{grid-column:2/4;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.file code{font-family:var(--mono);font-size:.72rem;background:var(--chip);padding:1px 6px;border-radius:4px;word-break:break-all}
+.file button{padding:1px 8px;font-size:.72rem}
+.also{display:flex;flex-wrap:wrap;gap:6px}
+.also .chip{font-family:var(--mono)}
+#tip{display:grid;gap:8px}
+.tip{font-size:.84rem;background:var(--warn-soft);border-radius:6px;padding:8px 12px;color:var(--fg)}
+.tip b{color:var(--warn)}
+.empty{color:var(--muted);font-size:.9rem;padding:20px 0}
+@media (prefers-reduced-motion:no-preference){.rec{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <a class="brand" href="../">Lab Inventory</a>
+  <a href="../chemicals/">Building blocks</a>
+  <a href="../cells/">Cell lines</a>
+  <a href="../cells/freezer-map/">Freezer map</a>
+  <a href="../kits/">Kits</a>
+  <a href="../antibody/">Antibody</a>
+  <a href="../dna-plasmids/">DNA plasmids</a>
+  <a href="../lnp/">LNP formulation</a>
+  <a class="here" href="./">Data visualization</a>
+</nav>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 data-i="title"></h1>
+      <p data-i="intro"></p>
+    </div>
+    <div class="tools">
+      <a class="dl" data-i="dl" href="https://drive.google.com/drive/folders/1Io8GKXjIUghbaqyyedOR89BEi-HZ0eeH?usp=sharing" target="_blank" rel="noopener"></a>
+      <div class="lang" role="group" aria-label="Language / 语言">
+        <button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="pane" id="paneData">
+      <div class="row" style="justify-content:space-between">
+        <span class="label" data-i="step1"></span>
+        <label class="row note" for="exp"><span data-i="exp"></span>
+          <select id="exp"></select>
+        </label>
+      </div>
+      <textarea id="data" spellcheck="false"></textarea>
+      <div class="row" id="samples"><span class="note" data-i="load"></span></div>
+      <div class="label" data-i="step2"></div>
+      <div id="structure" class="structure"></div>
+      <div id="chips" class="chips"></div>
+      <div class="tablebox"><table id="preview"></table></div>
+    </section>
+
+    <section class="pane" id="paneRecs">
+      <span class="label" data-i="step3"></span>
+      <div id="tip"></div>
+      <ol id="recs" class="recs"></ol>
+      <div id="alsoWrap" hidden><div class="label" style="margin-bottom:6px" data-i="also"></div><div id="also" class="also"></div></div>
+      <p class="note" data-i="basis"></p>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ---------- language ---------- */
+let LANG = (()=>{ try{ const s=localStorage.getItem("prismPickerLang"); if(s==="zh"||s==="en") return s; }catch(e){} return /^zh/i.test(navigator.language||"")?"zh":"en"; })();
+const L = (zh,en) => LANG==="zh" ? zh : en;
+const UI = {
+  title:["Prism 模板选择器","Prism Template Picker"],
+  intro:["从 Excel 复制一块数据（含表头）粘贴到左边，工具会识别数据结构，并从实验室 124 个 Prism 模板里推荐合适的图。编号与「Prism模板目录.pdf」一致。",
+         "Copy a block of data from Excel (including the header row) and paste it on the left. The tool reads the data layout and recommends graphs from the lab's 124 Prism templates. Numbers match the template catalog PDF."],
+  dl:["Prism 模板下载 ↗","Download Prism templates ↗"],
+  step1:["1 · 粘贴数据","1 · Paste data"], exp:["实验类型","Assay"], load:["载入示例：","Load example:"],
+  step2:["2 · 识别结果","2 · Detected layout"], step3:["3 · 推荐模板","3 · Recommended templates"], also:["也可以考虑","Also consider"],
+  basis:["识别依据：列是数字还是文字、第一列是否为递增的 X 值、表头是否重复（重复测量）、是否有 0/1 事件列、行和是否为 100%，以及表头里的关键词。结果只是建议，统计方法仍需按实验设计判断。",
+         "How it decides: whether columns are numbers or text, whether the first column is an increasing X value, whether headers repeat (replicates), whether there is a 0/1 event column, whether rows sum to 100%, and keywords in the headers. Treat the result as a suggestion; choose the statistics from your experimental design."]
+};
+const EXPOPT = [["auto","自动识别","Auto-detect"],["cck8","CCK8","CCK8"],["mtt","MTT","MTT"],["bca","BCA","BCA"],["elisa","ELISA","ELISA"],
+  ["wb","WB 灰度","Western blot"],["qpcr","qPCR","qPCR"],["tumor","肿瘤生长","Tumor growth"],["fluor","荧光 / 流式","Fluorescence / flow"]];
+const SAMPLES = [["cck8","CCK8 四组","CCK8, 4 groups"],["tumor","肿瘤生长","Tumor growth"],["dose","IC50","IC50"],["surv","生存","Survival"],["volcano","火山图","Volcano"],["qpcr","qPCR 多基因","qPCR panel"]];
+
+/* ---------- templates ---------- */
+const T = {"001":"BCA蛋白定量柱状图","002":"CCK8柱状图模板","003":"CCK8柱状图模板","004":"CCK8细胞增殖图模板","005":"EC50曲线图模板","006":"ELISA小提琴图模板","007":"GO分析富集气泡图模板","008":"IC50曲线图模板","009":"MTT细胞活性气泡图模板","010":"PCR多基因表达热图模板","011":"UMAP聚类图模板","012":"WB单指标柱状图模板","013":"WB多指标小提琴图模板","014":"WB多指标柱状图","015":"WB多指标热图模板","016":"WB多条带彩色气泡图模板","017":"WB多条带气泡图模板","018":"WB条带折线图模板","019":"WB蛋白定量气泡图模板","020":"WB蛋白定量热图模板","021":"qPCR分段柱状图模板","022":"qPCR基因表达气泡图模板","023":"qPCR热图模板","024":"三角形相关性热图模板","025":"两组折线图模板","026":"两组比较柱状图模板","027":"临床特征热图模板","028":"云雨图模板","029":"分段折线图模板","030":"分类柱状图模板","031":"分组棒棒图模板","032":"分面堆积柱状图模板","033":"剂量效应曲线图模板","034":"区间波形图模板","035":"单组ROC曲线模板","036":"双Y轴堆积柱状折线图","037":"双Y轴时间序列曲线图模板","038":"双Y轴相关性散点图模板","039":"双向条形图模板","040":"双向棒棒糖图模板","041":"双向误差棒散点折线图模板","042":"双因子柱状图模板","043":"双坐标轴柱状图","044":"双拼热图模板","045":"双误差棒图模板","046":"哑铃图模版","047":"回归分析森林图模板","048":"基因排序图模板","049":"堆叠柱状图模板","050":"堆积柱状图","051":"堆积蝴蝶图模板","052":"多因子两组柱状图模板","053":"多因子散点箱线图模板","054":"多因子柱状哑铃图模板","055":"多因子柱状图模板","056":"多因子水彩箱线图模板","057":"多因子蜂群图模板","058":"多因子误差棒图模板","059":"多指标分类散点图模板","060":"多指标多组箱线图模板","061":"多组IC50曲线模板","062":"多组ROC曲线模板","063":"多组区间折线图模板","064":"多组带可信区间散点图模板","065":"多组干预柱状图模板","066":"多组平滑曲线图模板","067":"多组折线图模板","068":"多组散点小提琴图模板","069":"多组柱状图","070":"多组花花蜂群图模板","071":"多组蜂群图模板","072":"富集分析柱状图模板","073":"富集分析棒棒糖图模板","074":"富集分析气泡图模板","075":"富集棒棒糖条形图模板","076":"富集气泡条目图模板","077":"小提琴图","078":"小提琴图模板","079":"带区间KM生存曲线图模板","080":"带散点的多组柱状图模板","081":"带误差棒云雨图模板","082":"带误差棒堆积柱状图模板","083":"彩色卡片折线图模板","084":"彩色标签森林图模板","085":"彩色森林图模板","086":"彩色气泡图模板","087":"彩色气泡热图模板","088":"彩色百分比堆积柱状图","089":"折线图","090":"散点图","091":"散点小提琴图模板","092":"散点折线图模板","093":"散点箱线图模板","094":"新饼图","095":"柱状哑铃图模板","096":"柱状图","097":"森林图","098":"横向百分比堆积柱状图模板","099":"水彩散点箱线图模板","100":"泡泡蜂群图模板","101":"混淆矩阵模板","102":"渐变火山图模板","103":"火山图模板","104":"热图","105":"热图模板","106":"甜甜圈图模板","107":"生存曲线","108":"生存曲线模板","109":"百分比堆积柱状图模板","110":"相关性散点图-2","111":"相关性散点图模板","112":"相关性热图模板","113":"箱线图","114":"箱线小提琴图","115":"累积频率分布图模板","116":"肿瘤生长曲线图模板","117":"花花折线图模板","118":"花花蜂群图模板","119":"荧光染色小提琴图模板","120":"蛋白差异火山图模板","121":"蝴蝶棒棒糖图模板","122":"超多组散点柱状图模板","123":"趋势折线图模板","124":"限制性立方样条(RCS)模板"};
+const TE = {"001":"BCA protein assay bar chart","002":"CCK8 bar chart","003":"CCK8 bar chart (style 2)","004":"CCK8 proliferation curve","005":"EC50 curve","006":"ELISA violin plot","007":"GO enrichment bubble plot","008":"IC50 curve","009":"MTT viability bubble plot","010":"qPCR multi-gene heatmap","011":"UMAP cluster plot","012":"WB single-target bar chart","013":"WB multi-target violin plot","014":"WB multi-target bar chart","015":"WB multi-target heatmap","016":"WB multi-band colored bubble plot","017":"WB multi-band bubble plot","018":"WB band line chart","019":"WB quantification bubble plot","020":"WB quantification heatmap","021":"qPCR segmented bar chart","022":"qPCR expression bubble plot","023":"qPCR heatmap","024":"Triangular correlation heatmap","025":"Two-group line chart","026":"Two-group comparison bar chart","027":"Clinical feature heatmap","028":"Raincloud plot","029":"Segmented line chart","030":"Categorical bar chart","031":"Grouped lollipop chart","032":"Faceted stacked bar chart","033":"Dose-response curve","034":"Interval waveform plot","035":"Single ROC curve","036":"Dual-Y stacked bar + line","037":"Dual-Y time-series curve","038":"Dual-Y correlation scatter","039":"Diverging bar chart","040":"Diverging lollipop chart","041":"Scatter-line with X/Y error bars","042":"Two-factor bar chart","043":"Dual-axis bar chart","044":"Split heatmap","045":"Dual error bar plot","046":"Dumbbell plot","047":"Regression forest plot","048":"Gene rank plot","049":"Stacked bar chart","050":"Stacked bar chart (style 2)","051":"Stacked butterfly chart","052":"Multi-factor two-group bar chart","053":"Multi-factor scatter box plot","054":"Multi-factor bar dumbbell","055":"Multi-factor bar chart","056":"Multi-factor watercolor box plot","057":"Multi-factor beeswarm","058":"Multi-factor error bar plot","059":"Multi-variable categorical scatter","060":"Multi-variable multi-group box plot","061":"Multi-group IC50 curves","062":"Multi-group ROC curves","063":"Multi-group line with bands","064":"Multi-group scatter with CI","065":"Multi-group treatment bar chart","066":"Multi-group smooth curves","067":"Multi-group line chart","068":"Multi-group scatter violin","069":"Multi-group bar chart","070":"Multi-group flower beeswarm","071":"Multi-group beeswarm","072":"Enrichment bar chart","073":"Enrichment lollipop chart","074":"Enrichment bubble plot","075":"Enrichment lollipop bar chart","076":"Enrichment bubble term plot","077":"Violin plot","078":"Violin plot (style 2)","079":"KM survival curve with CI band","080":"Multi-group bar with dots","081":"Raincloud with error bars","082":"Stacked bar with error bars","083":"Colored card line chart","084":"Color-labeled forest plot","085":"Colored forest plot","086":"Colored bubble plot","087":"Bubble heatmap","088":"Colored percent stacked bar","089":"Line chart","090":"Scatter plot","091":"Scatter violin plot","092":"Scatter-line chart","093":"Scatter box plot","094":"Pie chart","095":"Bar dumbbell plot","096":"Bar chart","097":"Forest plot","098":"Horizontal percent stacked bar","099":"Watercolor scatter box plot","100":"Bubble beeswarm","101":"Confusion matrix","102":"Gradient volcano plot","103":"Volcano plot","104":"Heatmap","105":"Heatmap (style 2)","106":"Donut chart","107":"Survival curve","108":"Survival curve (style 2)","109":"Percent stacked bar","110":"Correlation scatter (style 2)","111":"Correlation scatter","112":"Correlation heatmap","113":"Box plot","114":"Box-violin plot","115":"Cumulative frequency plot","116":"Tumor growth curve","117":"Flower line chart","118":"Flower beeswarm","119":"Fluorescence staining violin","120":"Proteomics volcano plot","121":"Butterfly lollipop chart","122":"Many-group scatter bar chart","123":"Trend line chart","124":"Restricted cubic spline (RCS)"};
+const PZFX = new Set(["011","043","050","069","077","089","090","094","096","097","104","110","113"]);
+const page = n => 2 + Math.floor((parseInt(n,10)-1)/6);
+const fileOf = n => `${n}.${T[n]}${PZFX.has(n)?".pzfx":".pzf"}`;
+const tname = n => L(T[n], TE[n]);
+
+/* ---------- samples ---------- */
+function volcanoSample(){
+  let s="Gene\tlog2FC\tpadj\n", seed=7; const r=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=1;i<=60;i++){const fc=((r()-.5)*6).toFixed(2); const p=Math.min(1,Math.pow(10,-(Math.abs(fc)*r()*3))).toExponential(2); s+=`GENE${i}\t${fc}\t${p}\n`;}
+  return s;
+}
+const S = {
+ cck8:"PBS\tFree mRNA\tLNP-Luc\tLNP-CAR\n100.0\t96.2\t91.5\t58.3\n98.4\t94.8\t89.7\t61.2\n101.7\t97.1\t93.0\t55.9\n99.2\t95.5\t90.4\t60.4\n100.9\t93.9\t92.2\t57.1\n97.8\t96.6\t88.9\t59.8",
+ tumor:"Day (tumor volume)\tPBS\tPBS\tPBS\tLNP-CAR\tLNP-CAR\tLNP-CAR\n0\t52\t48\t55\t50\t53\t49\n3\t88\t95\t81\t70\t66\t74\n7\t180\t205\t170\t92\t85\t101\n10\t340\t362\t318\t110\t96\t124\n14\t610\t655\t580\t128\t112\t140",
+ dose:"Conc (nM)\tRep1\tRep2\tRep3\n0.1\t99\t101\t98\n1\t96\t94\t97\n10\t81\t85\t79\n100\t42\t47\t39\n1000\t12\t15\t10\n10000\t4\t6\t5",
+ surv:"Day\tStatus\tGroup\n12\t1\tPBS\n15\t1\tPBS\n18\t1\tPBS\n21\t1\tPBS\n24\t0\tPBS\n20\t1\tLNP-CAR\n31\t1\tLNP-CAR\n42\t0\tLNP-CAR\n45\t0\tLNP-CAR\n60\t0\tLNP-CAR",
+ volcano:volcanoSample(),
+ qpcr:"Gene (2^-ΔΔCt)\tCtrl_1\tCtrl_2\tCtrl_3\tLNP_1\tLNP_2\tLNP_3\nIFNG\t1.00\t0.92\t1.08\t4.21\t3.88\t4.60\nGZMB\t1.00\t1.11\t0.89\t3.10\t2.75\t3.42\nIL2\t1.00\t0.97\t1.03\t2.20\t2.48\t1.95\nTNF\t1.00\t1.05\t0.95\t1.80\t1.62\t2.01\nPDCD1\t1.00\t0.90\t1.10\t0.70\t0.64\t0.81"
+};
+
+/* ---------- parsing ---------- */
+function toNum(s){ if(s==null) return NaN; s=String(s).trim().replace(/^[<>≤≥]\s*/,"").replace(/%$/,""); if(s===""||!/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s)) return NaN; return parseFloat(s); }
+function parse(text){
+  const lines=text.replace(/\r/g,"").split("\n").filter(l=>l.trim()!=="");
+  if(!lines.length) return null;
+  const delim = lines.some(l=>l.includes("\t")) ? "\t" : (lines.some(l=>l.includes(",")) ? "," : /\s{2,}/);
+  let rows=lines.map(l=>l.split(delim).map(c=>c.trim()));
+  const w=Math.max(...rows.map(r=>r.length)); rows=rows.map(r=>{while(r.length<w) r.push(""); return r;});
+  const isN=c=>!isNaN(toNum(c));
+  const r0num=rows[0].filter(isN).length, r1num=rows[1]?rows[1].filter(isN).length:0;
+  const hasHeader = rows.length>1 && (r0num < r1num || rows[0].some(c=>c!==""&&!isN(c)) && r0num<=r1num && rows[0].filter(c=>c!==""&&!isN(c)).length>=Math.ceil(w/2));
+  const header = hasHeader ? rows[0].map((h,i)=>h||`#${i+1}`) : rows[0].map((_,i)=>`#${i+1}`);
+  const body = hasHeader ? rows.slice(1) : rows;
+  const cols = header.map((name,i)=>{
+    const raw=body.map(r=>r[i]).filter(v=>v!==""); const nums=raw.map(toNum).filter(v=>!isNaN(v));
+    const numeric = raw.length>0 && nums.length/raw.length>=0.8;
+    const uniq=new Set(raw);
+    return {name, i, raw, nums, numeric, n:raw.length, uniq:uniq.size,
+      binary: numeric && nums.length>1 && nums.every(v=>v===0||v===1) && uniq.size<=2,
+      min: nums.length?Math.min(...nums):NaN, max: nums.length?Math.max(...nums):NaN};
+  });
+  return {header, body, cols, hasHeader};
+}
+
+/* ---------- helpers ---------- */
+const rx = (re, s) => re.test(s);
+const baseName = h => h.replace(/[\s_\-.]*(rep|r|重复|#)?\s*\(?\d+\)?$/i,"").trim().toLowerCase() || "__rep";
+function monotonic(a){ if(a.length<3) return false; let up=0; for(let i=1;i<a.length;i++){ if(a[i]>a[i-1]) up++; else if(a[i]<a[i-1]) return false; } return up>=a.length-2; }
+
+const KW = [
+ ["cck8",/cck-?8|od\s*450|细胞活力|viability/i],["mtt",/mtt|od\s*570/i],["bca",/bca|蛋白浓度/i],["elisa",/elisa|pg\/ml|ng\/ml/i],
+ ["wb",/\bwb\b|western|灰度|gapdh|β-?actin|b-?actin|band/i],["qpcr",/qpcr|ΔΔct|ddct|2\^-|relative expression|相对表达|ct\b/i],
+ ["tumor",/tumou?r|volume|mm3|mm³|肿瘤|体积/i],["fluor",/mfi|fluoresc|荧光|flow|流式|%\s*positive/i]
+];
+const EXP = {
+ cck8:{column:["002","003"],xy:["004"]}, mtt:{column:["009"]}, bca:{column:["001"]}, elisa:{column:["006"]},
+ wb:{column:["012","013"],grouped:["014","016","017","019"],matrix:["015","020"],xy:["018"]},
+ qpcr:{column:["021"],grouped:["021","022"],matrix:["023","010","022"]}, tumor:{xy:["116"]}, fluor:{column:["119"]}
+};
+const expName = k => { const o=EXPOPT.find(e=>e[0]===k); return o?L(o[1],o[2]):k; };
+
+/* ---------- detection ---------- */
+function analyse(d, expSel){
+  const {cols, header, body} = d;
+  const H = header.join(" ");
+  const num = cols.filter(c=>c.numeric), txt = cols.filter(c=>!c.numeric && c.n>0);
+  const nRows = body.length;
+  let exp = expSel!=="auto" ? expSel : (KW.find(([,re])=>re.test(H))||[])[0];
+  const chips = [[L("行","Rows"),nRows],[L("列","Columns"),cols.length],[L("数字列","Numeric"),num.length],[L("文字列","Text"),txt.length]];
+  const R = (n,why)=>({n,why});
+  const uneven = L("不等","uneven");
+  let st, table, recs=[], tip=null, kind;
+
+  const timeCol = num.find(c=>!c.binary && rx(/time|day|days|month|week|天|月|周|生存|^os$|pfs|duration|follow/i,c.name));
+  const eventCol = num.find(c=>c.binary && rx(/status|event|death|dead|censor|状态|事件|死亡|结局/i,c.name)) || num.find(c=>c.binary);
+  const fcCol = num.find(c=>rx(/log2?\s*\(?fc|logfc|fold|倍数|变化/i,c.name));
+  const pCol = num.find(c=>rx(/^(p|pval|p\.?value|p-value|padj|p\.adj|adj\.?p|fdr|q|q\.?value)\b/i,c.name.trim()) && c.min>=0 && c.max<=1);
+  const effCol = num.find(c=>rx(/^(or|hr|rr)\b|odds|hazard|risk ratio|比值比|风险比/i,c.name));
+  const ciCol = num.find(c=>rx(/lower|upper|ci|下限|上限|95/i,c.name));
+  const termCol = txt.find(c=>rx(/term|pathway|description|go|kegg|通路|条目|功能/i,c.name));
+  const countCol = num.find(c=>rx(/count|gene\s*ratio|ratio|number|基因数|富集/i,c.name));
+
+  if(timeCol && eventCol){
+    kind="survival"; const grp = txt[0];
+    st=[L("生存数据","Survival data"),
+        L(`时间列「${timeCol.name}」+ 0/1 事件列「${eventCol.name}」${grp?`，分组列「${grp.name}」`:""}`,
+          `Time column "${timeCol.name}" + 0/1 event column "${eventCol.name}"${grp?`, group column "${grp.name}"`:""}`)];
+    table=L("Survival 表：X = 时间，Y = 事件（1 = 死亡/事件，0 = 删失），每组一列 Y","Survival table: X = time, Y = event (1 = death/event, 0 = censored), one Y column per group");
+    recs=[R("108",L("标准 Kaplan-Meier 曲线，配 log-rank 检验","Standard Kaplan-Meier curve with log-rank test")),
+          R("079",L("带置信区间阴影的 KM 曲线","KM curve with shaded confidence band")),
+          R("107",L("另一种 KM 样式","Alternative KM style"))];
+    if(grp && grp.uniq>1) tip=L(`你的分组在「${grp.name}」一列（长格式）。贴进 Prism 时要把每组的事件值放在各自的 Y 列。`,
+                                `Groups are in the "${grp.name}" column (long format). In Prism, put each group's event values in its own Y column.`);
+  }
+  else if(effCol && ciCol){
+    kind="forest"; st=[L("效应量 + 置信区间","Effect sizes with confidence intervals"),
+      L(`效应列「${effCol.name}」，区间列「${ciCol.name}」`,`Effect column "${effCol.name}", interval column "${ciCol.name}"`)];
+    table=L("XY 或 Grouped 表：每行一个变量/研究，列为效应值、下限、上限","XY or Grouped table: one row per variable/study; columns = estimate, lower, upper");
+    recs=[R("097",L("基础森林图","Basic forest plot")),R("085",L("彩色森林图","Colored forest plot")),
+          R("084",L("带彩色标签的森林图","Forest plot with colored labels")),R("047",L("回归分析（多因素）森林图","Multivariable regression forest plot"))];
+  }
+  else if(fcCol && pCol){
+    kind="volcano"; st=[L("差异分析结果","Differential expression results"),
+      L(`倍数变化「${fcCol.name}」+ 显著性「${pCol.name}」，${nRows} 个基因/蛋白`,`Fold change "${fcCol.name}" + significance "${pCol.name}", ${nRows} genes/proteins`)];
+    table=L("XY 表：X = log2FC，Y = −log10(p)。需要先在 Excel 里算出 −log10(p)","XY table: X = log2FC, Y = −log10(p). Compute −log10(p) in Excel first");
+    recs=[R("103",L("经典火山图","Classic volcano plot")),R("102",L("按显著性渐变着色的火山图","Volcano plot with gradient coloring by significance")),
+          R("120",L("蛋白组差异火山图样式","Proteomics volcano style"))];
+    tip=L("Prism 不会自动取 −log10，先在 Excel 新增一列 =-LOG10(p) 再粘贴。","Prism does not take −log10 for you. Add a column =-LOG10(p) in Excel before pasting.");
+  }
+  else if(termCol && (countCol||pCol)){
+    kind="enrich"; st=[L("富集分析结果","Enrichment results"),
+      L(`条目列「${termCol.name}」${countCol?`，计数列「${countCol.name}」`:""}${pCol?`，显著性「${pCol.name}」`:""}`,
+        `Term column "${termCol.name}"${countCol?`, count column "${countCol.name}"`:""}${pCol?`, significance "${pCol.name}"`:""}`)];
+    table=L("Grouped 或 XY 表：每行一个通路，列为 Count / GeneRatio / −log10(p)","Grouped or XY table: one row per pathway; columns = Count / GeneRatio / −log10(p)");
+    recs=[R("074",L("富集气泡图：气泡大小 = 基因数，颜色 = p 值","Bubble plot: size = gene count, color = p value")),R("007",L("GO 富集气泡图","GO enrichment bubble plot")),
+          R("072",L("富集柱状图","Enrichment bar chart")),R("073",L("富集棒棒糖图","Enrichment lollipop chart"))];
+  }
+  else {
+    const c0 = cols[0];
+    const xy = c0 && c0.numeric && !c0.binary && monotonic(c0.nums) && num.length>=2 && c0.n===nRows;
+    const repeated = (()=>{ const ys = (xy||(c0&&!c0.numeric)) ? cols.slice(1) : cols; const b=ys.map(c=>baseName(c.name)); return {groups:[...new Set(b)], reps: b.length/new Set(b).size, ys}; })();
+    const binaryOutcome = num.find(c=>c.binary);
+    const sumCol = i => body.reduce((s,r)=>s+(isNaN(toNum(r[i]))?0:toNum(r[i])),0);
+    const repsLabel = r => r%1 ? uneven : r;
+
+    const long = () => {
+      const t=txt[0], v=num.filter(c=>!c.binary);
+      if(!(txt.length>=1 && v.length===1 && t.uniq>=2 && t.uniq<t.n/1.5 && (c0===t || cols[1]===t))) return false;
+      const k=t.uniq, n=Math.round(t.n/k);
+      kind="column"; st=[L("长格式数据（一列分组 + 一列数值）","Long-format data (one group column + one value column)"),
+        L(`${k} 组，平均每组约 ${n} 个值`,`${k} groups, about ${n} values per group`)];
+      table=L("Column 表：需要先把每组拆成单独一列（Excel 数据透视表或手动整理）","Column table: split each group into its own column first (Excel pivot table or by hand)");
+      tip=L(`这是长格式：分组在「${t.name}」，数值在「${v[0].name}」。Prism 的 Column 表要求每组一列，粘贴前先整理。`,
+            `This is long format: groups in "${t.name}", values in "${v[0].name}". A Prism Column table needs one column per group, so reshape before pasting.`);
+      chips.push([L("组","Groups"),k],[L("n / 组","n / group"),`≈${n}`]);
+      recs = k===2 ? [R("026",L("两组比较柱状图 + 散点","Two-group bar chart with dots")),R("093",L("散点箱线图","Scatter box plot")),R("077",L("小提琴图","Violin plot"))]
+           : n<=8 ? [R("080",L("带散点的多组柱状图","Multi-group bar chart with dots")),R("069",L("多组柱状图","Multi-group bar chart")),R("093",L("散点箱线图","Scatter box plot"))]
+                  : [R("078",L("小提琴图","Violin plot")),R("093",L("散点箱线图","Scatter box plot")),R("028",L("云雨图","Raincloud plot")),R("071",L("多组蜂群图","Multi-group beeswarm"))];
+      return true;
+    };
+
+    if(xy){
+      const isDose = rx(/conc|dose|浓度|剂量|μm|um\b|nm\b|mg|log/i,c0.name) || (c0.min>0 && c0.max/c0.min>=100);
+      const g=repeated.groups.length;
+      chips.push([L("X 值","X values"),c0.nums.length],[L("Y 组","Y groups"),g],[L("重复","Replicates"),repsLabel(repeated.reps)]);
+      if(isDose){
+        const orders=Math.round(Math.log10(c0.max/Math.max(c0.min,1e-12)));
+        kind="dose"; st=[L("剂量-反应数据","Dose-response data"),
+          L(`X「${c0.name}」跨 ${orders} 个数量级${g>1?`，${g} 组`:""}`,`X "${c0.name}" spans ${orders} orders of magnitude${g>1?`, ${g} groups`:""}`)];
+        table=L("XY 表：X = 浓度（拟合时选 Transform X → log），Y 为各重复","XY table: X = concentration (log-transform X before fitting), Y = replicates");
+        recs = g>1
+          ? [R("061",L("多组 IC50 曲线叠在一张图","Several IC50 curves on one graph")),R("008",L("单组 IC50 曲线","Single IC50 curve")),R("033",L("剂量效应曲线","Dose-response curve"))]
+          : [R("008",L("单组 IC50 抑制曲线，log(inhibitor) vs response 四参数拟合","Single IC50 inhibition curve, 4-parameter log(inhibitor) vs response fit")),
+             R("005",L("EC50 激动曲线","EC50 agonist curve")),R("033",L("剂量效应曲线","Dose-response curve")),R("061",L("需要多组对比时","When comparing several groups"))];
+        if(/rep/i.test(H)) tip=L("Rep1/Rep2/Rep3 会被当作同一组的重复。粘到 Prism XY 表时，在 Y 的子列里放重复值。",
+                                 "Rep1/Rep2/Rep3 are treated as replicates of one group. In the Prism XY table, put them in Y subcolumns.");
+      } else {
+        kind="xy"; st=[L("时间序列 / XY 数据","Time course / XY data"),
+          L(`X「${c0.name}」递增，${g} 组 Y${repeated.reps>1?`，每组 ${repsLabel(repeated.reps)} 个重复`:""}`,
+            `X "${c0.name}" increases, ${g} Y group${g>1?"s":""}${repeated.reps>1?`, ${repsLabel(repeated.reps)} replicates each`:""}`)];
+        table = repeated.reps>1
+          ? L(`XY 表：X = ${c0.name}，Y 设 ${Math.round(repeated.reps)} 个子列（重复）`,`XY table: X = ${c0.name}, Y with ${Math.round(repeated.reps)} subcolumns (replicates)`)
+          : L(`XY 表：X = ${c0.name}，Y 每组一列`,`XY table: X = ${c0.name}, one Y column per group`);
+        if(g<=2) recs=[R("025",L("两组折线图","Two-group line chart")),R("092",L("散点折线图，显示均值 ± 误差","Scatter-line chart with mean ± error")),R("041",L("带双向误差棒的散点折线","Scatter-line with X and Y error bars"))];
+        else recs=[R("067",L("多组折线图","Multi-group line chart")),R("066",L("多组平滑曲线","Multi-group smooth curves")),R("063",L("多组带区间的折线图","Multi-group line with error bands"))];
+        recs.push(R("123",L("趋势折线图","Trend line chart")),R("117",L("花花折线图（彩色点线）","Flower line chart (colored points and lines)")));
+      }
+    }
+    else if(binaryOutcome && num.filter(c=>!c.binary).length>=1 && !c0.binary && nRows>=10){
+      const preds=num.filter(c=>!c.binary);
+      kind="roc"; st=[L("诊断/分类数据","Diagnostic / classification data"),
+        L(`0/1 结局列「${binaryOutcome.name}」+ ${preds.length} 个连续预测变量`,`0/1 outcome "${binaryOutcome.name}" + ${preds.length} continuous predictor${preds.length>1?"s":""}`)];
+      table=L("Column 表：两列，分别放阳性组和阴性组的预测值，再做 ROC 分析","Column table: two columns with predictor values for positives and negatives, then run ROC analysis");
+      recs = preds.length>1 ? [R("062",L("多个指标的 ROC 曲线放在一起比较 AUC","Several ROC curves together to compare AUC")),R("035",L("单个指标的 ROC 曲线","ROC curve for one predictor"))]
+                            : [R("035",L("单指标 ROC 曲线，给出 AUC 和截断值","Single ROC curve with AUC and cutoff")),R("062",L("需要比较多个指标时","When comparing several predictors"))];
+    }
+    else if(c0 && !c0.numeric && num.length===1 && (Math.abs(sumCol(num[0].i)-100)<2.5 || Math.abs(sumCol(num[0].i)-1)<0.03)){
+      kind="pie"; st=[L("构成比（单列）","Composition (one column)"),L(`${nRows} 个类别，合计约为 100%`,`${nRows} categories adding up to about 100%`)];
+      table=L("Parts of whole 表：每行一个类别","Parts of whole table: one row per category");
+      recs=[R("094",L("饼图","Pie chart")),R("106",L("甜甜圈图","Donut chart")),R("109",L("需要和其他组并排比较时，用百分比堆积柱","Percent stacked bar when comparing with other groups"))];
+    }
+    else if(num.length>=2 && num.every(c=>c.min>=0) && body.every(r=>{const s=num.reduce((a,c)=>a+(toNum(r[c.i])||0),0); return Math.abs(s-100)<2.5||Math.abs(s-1)<0.03;})){
+      kind="percent"; st=[L("构成比（每行合计 100%）","Composition (each row adds to 100%)"),L(`${nRows} 组 × ${num.length} 个成分`,`${nRows} groups × ${num.length} components`)];
+      table=L("Grouped 表：每行一组，每列一个成分","Grouped table: one row per group, one column per component");
+      recs=[R("109",L("百分比堆积柱状图","Percent stacked bar")),R("098",L("横向百分比堆积柱","Horizontal percent stacked bar")),
+            R("088",L("彩色百分比堆积柱","Colored percent stacked bar")),R("032",L("分面堆积柱，用于多因素","Faceted stacked bar for multiple factors"))];
+    }
+    else if(long()){ /* handled inside long() */ }
+    else if(c0 && !c0.numeric && num.length>=1){
+      const {groups,reps}=repeated;
+      chips.push([L("行标签","Row labels"),nRows],[L("组","Groups"),groups.length],[L("重复","Replicates"),repsLabel(reps)]);
+      if(reps>1){
+        kind="grouped"; st=[L("分组数据（行 = 因素，列 = 组 × 重复）","Grouped data (rows = factor, columns = group × replicate)"),
+          L(`${nRows} 个行因素 × ${groups.length} 组，每组 ${repsLabel(reps)} 个重复`,`${nRows} row levels × ${groups.length} groups, ${repsLabel(reps)} replicates each`)];
+        table=L(`Grouped 表：行标题 = ${c0.name}，${groups.length} 个数据集，每个设 ${Math.round(reps)} 个子列`,
+                `Grouped table: row titles = ${c0.name}, ${groups.length} data sets with ${Math.round(reps)} subcolumns each`);
+        recs = groups.length===2 ? [R("052",L("多因子两组柱状图（每个因素两根柱）","Two bars per factor level")),R("042",L("双因子柱状图","Two-factor bar chart")),R("053",L("多因子散点箱线图","Multi-factor scatter box plot"))]
+                                 : [R("055",L("多因子柱状图","Multi-factor bar chart")),R("042",L("双因子柱状图","Two-factor bar chart")),R("053",L("多因子散点箱线图","Multi-factor scatter box plot"))];
+        recs.push(R("057",L("多因子蜂群图，点多时更直观","Multi-factor beeswarm, clearer with many points")),R("058",L("只看均值 ± 误差时用误差棒图","Error-bar plot when only mean ± error matters")));
+        if(nRows>=8) tip=L("行因素较多（≥ 8），可以同时考虑热图 104/105 展示整体模式，柱状图放代表性因素。",
+                           "Many row levels (≥ 8): consider heatmap 104/105 for the overall pattern and keep bar charts for key factors.");
+      } else if(num.length===2){
+        kind="pair"; st=[L("每个对象两个数值","Two values per item"),L(`${nRows} 个对象 × 「${num[0].name}」/「${num[1].name}」`,`${nRows} items × "${num[0].name}" / "${num[1].name}"`)];
+        table=L("Grouped 表：行标题 = 对象，两列数据","Grouped table: row titles = items, two data columns");
+        recs=[R("046",L("哑铃图，突出前后/两条件差异","Dumbbell plot to show before/after or two-condition differences")),R("095",L("柱状哑铃图","Bar dumbbell plot")),
+              R("043",L("两列量纲不同时，用双坐标轴柱状图","Dual-axis bar chart when the two columns have different units")),R("039",L("双向条形图（如上调/下调）","Diverging bar chart (e.g., up vs down)"))];
+      } else if(num.length>=3){
+        kind="matrix"; st=[L("数值矩阵（无重复）","Value matrix (no replicates)"),L(`${nRows} 行 × ${num.length} 列`,`${nRows} rows × ${num.length} columns`)];
+        table=L("Grouped 表（或 Multiple variables）：行 = 基因/样本，列 = 条件","Grouped (or Multiple variables) table: rows = genes/samples, columns = conditions");
+        recs=[R("105",L("热图","Heatmap")),R("104",L("热图（另一样式）","Heatmap, alternative style")),R("087",L("彩色气泡热图","Bubble heatmap")),R("044",L("两组条件拼接的双拼热图","Split heatmap for two condition sets"))];
+        if(nRows>=6) recs.push(R("027",L("临床特征热图（列为分类变量时）","Clinical feature heatmap (when columns are categorical)")));
+      } else {
+        kind="cat"; st=[L("分类 + 单个数值","Categories with one value each"),L(`${nRows} 个类别`,`${nRows} categories`)];
+        table=L("Column 或 Grouped 表：每个类别一个值","Column or Grouped table: one value per category");
+        recs=[R("030",L("分类柱状图","Categorical bar chart")),R("031",L("分组棒棒图","Grouped lollipop chart")),R("096",L("普通柱状图","Basic bar chart")),R("121",L("蝴蝶棒棒糖图（正负对比）","Butterfly lollipop (positive vs negative)"))];
+      }
+    }
+    else if(num.length>=2 && txt.length===0){
+      const n=nRows, k=num.length;
+      const paired = rx(/pre|post|before|after|前|后|baseline|配对/i,H);
+      if(k===2 && n>=8 && !paired && !rx(/control|ctrl|pbs|对照|group|组/i,H)){
+        kind="corr"; st=[L("两个连续变量","Two continuous variables"),L(`${n} 对观测值：「${num[0].name}」与「${num[1].name}」`,`${n} paired observations: "${num[0].name}" and "${num[1].name}"`)];
+        table=L("XY 表：X = 第一列，Y = 第二列；分析选 Correlation 或 Linear regression","XY table: X = first column, Y = second; analyze with Correlation or Linear regression");
+        recs=[R("111",L("相关性散点图（带回归线和 r 值）","Correlation scatter with regression line and r")),R("110",L("相关性散点图另一样式","Correlation scatter, alternative style")),
+              R("090",L("普通散点图","Basic scatter plot")),R("124",L("非线性关系时用限制性立方样条","Restricted cubic spline for non-linear relationships"))];
+        tip=L("如果这两列其实是两个独立组（不是成对测量），请把表头改成组名（如 Control / Treated），结果会切换为两组比较。",
+              "If the two columns are independent groups rather than paired measurements, rename the headers to group names (e.g., Control / Treated) to switch to a two-group comparison.");
+      } else if(k>=4 && n>=20 && !rx(/control|ctrl|pbs|对照/i,H)){
+        kind="multivar"; st=[L("多变量数据","Multivariable data"),L(`${n} 个样本 × ${k} 个变量`,`${n} samples × ${k} variables`)];
+        table=L("Multiple variables 表：每列一个变量","Multiple variables table: one column per variable");
+        recs=[R("112",L("相关性热图","Correlation heatmap")),R("024",L("三角形相关性热图","Triangular correlation heatmap")),R("060",L("多指标多组箱线图（看每个变量的分布）","Multi-variable box plot (distribution of each variable)"))];
+        tip=L("如果每一列其实是一个处理组（而不是一个变量），这是 Column 表数据，建议看 078 小提琴图、093 散点箱线图。",
+              "If each column is actually a treatment group rather than a variable, this is Column table data; see 078 violin plot or 093 scatter box plot.");
+      } else {
+        kind="column";
+        st=[L("Column 表数据（每列一组，每行一个重复）","Column table data (one group per column, one replicate per row)"),
+            L(`${k} 组 × 每组 ${n} 个值${paired?"，表头提示为配对设计":""}`,`${k} groups × ${n} values each${paired?", headers suggest a paired design":""}`)];
+        table=L("Column 表：每组一列，重复值往下排","Column table: one column per group, replicates down the rows");
+        chips.push([L("组","Groups"),k],[L("n / 组","n / group"),n]);
+        if(paired && k===2) recs=[R("046",L("配对前后的哑铃图","Dumbbell plot for paired before/after")),R("095",L("柱状哑铃图","Bar dumbbell plot")),R("026",L("两组柱状图（配对 t 检验）","Two-group bar chart (paired t test)"))];
+        else if(k===2) recs=[R("026",L("两组比较柱状图 + 散点","Two-group bar chart with dots")),R("093",L("散点箱线图","Scatter box plot")),R("077",L("小提琴图","Violin plot"))];
+        else if(n<=8) recs=[R("080",L("带散点的多组柱状图，小样本最常用","Multi-group bar with dots, the usual choice for small n")),R("069",L("多组柱状图","Multi-group bar chart")),R("093",L("散点箱线图","Scatter box plot"))];
+        else recs=[R("078",L("小提琴图，n 较大时展示分布","Violin plot to show the distribution at larger n")),R("093",L("散点箱线图","Scatter box plot")),R("028",L("云雨图（分布 + 箱线 + 散点）","Raincloud plot (density + box + points)")),R("071",L("多组蜂群图","Multi-group beeswarm"))];
+        if(k>=8) recs.unshift(R("122",L("超多组散点柱状图，组数 ≥ 8","Many-group scatter bar chart for 8 or more groups")));
+        if(n>8) recs.push(R("115",L("累积频率分布图","Cumulative frequency plot")));
+        if(n<=8 && k>2) recs.push(R("065",L("多组干预柱状图","Multi-group treatment bar chart")));
+        if(n<3) tip=L("每组少于 3 个重复，误差棒和统计检验都不可靠。","Fewer than 3 replicates per group: error bars and statistical tests are unreliable.");
+      }
+    }
+    else {
+      kind="unknown"; st=[L("无法判断结构","Layout not recognized"),L("请确认粘贴的是数字区域，并包含一行表头","Check that you pasted a block of numbers with one header row")];
+    }
+  }
+
+  // experiment-specific templates go first when they fit the detected structure
+  const fam = {column:"column",grouped:"grouped",matrix:"matrix",xy:"xy",dose:"xy",pair:"grouped"}[kind];
+  if(exp && EXP[exp] && fam && EXP[exp][fam]){
+    const add = EXP[exp][fam].map(n=>R(n,L(`${expName(exp)} 专用模板，结构与你的数据一致`,`Made for ${expName(exp)} data and matches your layout`)));
+    recs = [...add, ...recs.filter(r=>!add.some(a=>a.n===r.n))];
+    chips.push([L("实验","Assay"),expName(exp)]);
+  }
+  const seen=new Set(); recs=recs.filter(r=>!seen.has(r.n)&&seen.add(r.n));
+  return {st, chips, table, recs, tip};
+}
+
+/* ---------- render ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function applyLang(){
+  document.documentElement.lang = LANG==="zh" ? "zh-CN" : "en";
+  document.title = L(UI.title[0],UI.title[1]);
+  document.querySelectorAll("[data-i]").forEach(el=>{ const k=UI[el.dataset.i]; if(k) el.textContent=L(k[0],k[1]); });
+  document.querySelectorAll("[data-lang]").forEach(b=>{ b.classList.toggle("on",b.dataset.lang===LANG); b.setAttribute("aria-pressed",b.dataset.lang===LANG); });
+  const sel=$("exp"), cur=sel.value||"auto";
+  sel.innerHTML=EXPOPT.map(([v,z,e])=>`<option value="${v}">${esc(L(z,e))}</option>`).join(""); sel.value=cur;
+  const on=document.querySelector("#samples button.on")?.dataset.s;
+  $("samples").querySelectorAll("button").forEach(b=>b.remove());
+  SAMPLES.forEach(([k,z,e])=>{ const b=document.createElement("button"); b.type="button"; b.dataset.s=k; b.textContent=L(z,e); if(k===on) b.classList.add("on"); $("samples").appendChild(b); });
+  $("data").setAttribute("aria-label",L("粘贴数据","Paste data"));
+  $("paneData").setAttribute("aria-label",L("数据","Data")); $("paneRecs").setAttribute("aria-label",L("推荐","Recommendations"));
+  render();
+}
+function render(){
+  const d=parse($("data").value);
+  if(!d){ $("structure").innerHTML=`<strong>${esc(L("等待数据","Waiting for data"))}</strong><span>${esc(L("从 Excel 选中一块区域（含表头）复制，粘贴到上面。","Select a range in Excel (with its header row), copy, and paste it above."))}</span>`;
+    $("chips").innerHTML=""; $("preview").innerHTML=""; $("recs").innerHTML=`<li class="empty">${esc(L("粘贴数据后，这里会列出推荐模板。","Recommended templates appear here after you paste data."))}</li>`; $("tip").innerHTML=""; $("alsoWrap").hidden=true; return; }
+  const a=analyse(d,$("exp").value);
+  $("structure").innerHTML=`<strong>${esc(a.st[0])}</strong><span>${esc(a.st[1])}</span>`;
+  $("chips").innerHTML=a.chips.map(([k,v])=>`<span class="chip">${esc(k)} <b>${esc(v)}</b></span>`).join("");
+  const numIdx=new Set(d.cols.filter(c=>c.numeric).map(c=>c.i));
+  $("preview").innerHTML=`<thead><tr>${d.header.map((h,i)=>`<th class="${numIdx.has(i)?"":"t"}">${esc(h)}</th>`).join("")}</tr></thead><tbody>${
+    d.body.slice(0,12).map(r=>`<tr>${r.map((c,i)=>`<td class="${numIdx.has(i)?"":"t"}">${esc(c)}</td>`).join("")}</tr>`).join("")}${
+    d.body.length>12?`<tr><td class="t" colspan="${d.header.length}">${esc(L(`… 共 ${d.body.length} 行`,`… ${d.body.length} rows in total`))}</td></tr>`:""}</tbody>`;
+  const tips=[]; if(a.table) tips.push(`<b>${esc(L("Prism 表格类型","Prism table type"))}</b>　${esc(a.table)}`); if(a.tip) tips.push(`<b>${esc(L("注意","Note"))}</b>　${esc(a.tip)}`);
+  $("tip").innerHTML=tips.map(t=>`<div class="tip">${t}</div>`).join("");
+  const main=a.recs.slice(0,3), rest=a.recs.slice(3);
+  $("recs").innerHTML = main.length ? main.map((r,i)=>`<li class="rec${i===0?" top":""}">
+      <span class="num">${r.n}</span><span class="name">${esc(tname(r.n))}${LANG==="en"?`<small>${esc(T[r.n])}</small>`:""}</span><span class="pg">${esc(L("目录","Catalog"))} p.${page(r.n)}</span>
+      <span class="why">${esc(r.why)}</span>
+      <span class="file"><code>${esc(fileOf(r.n))}</code><button type="button" data-copy="${esc(fileOf(r.n))}">${esc(L("复制文件名","Copy file name"))}</button></span></li>`).join("")
+    : `<li class="empty">${esc(L("没有找到匹配的模板。检查是否包含表头，或在右上角手动选择实验类型。","No matching template. Check that the header row is included, or pick the assay type manually."))}</li>`;
+  $("also").innerHTML=rest.map(r=>`<span class="chip" title="${esc(r.why)}">${r.n} ${esc(tname(r.n))} · p.${page(r.n)}</span>`).join("");
+  $("alsoWrap").hidden=!rest.length;
+}
+document.addEventListener("click",e=>{
+  const lb=e.target.closest("button[data-lang]"); if(lb){ LANG=lb.dataset.lang; try{localStorage.setItem("prismPickerLang",LANG);}catch(err){} applyLang(); return; }
+  const s=e.target.closest("button[data-s]"); if(s){ $("data").value=S[s.dataset.s]; $("exp").value=s.dataset.s==="cck8"?"cck8":"auto";
+    document.querySelectorAll("#samples button").forEach(b=>b.classList.toggle("on",b===s)); render(); return; }
+  const c=e.target.closest("button[data-copy]"); if(c){ const t=c.dataset.copy;
+    const done=()=>{const o=c.textContent; c.textContent=L("已复制","Copied"); setTimeout(()=>c.textContent=o,1200);};
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done).catch(()=>{const code=c.previousElementSibling; const r=document.createRange(); r.selectNodeContents(code); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r);}); }
+});
+$("data").addEventListener("input",()=>{document.querySelectorAll("#samples button").forEach(b=>b.classList.remove("on")); render();});
+$("exp").addEventListener("change",render);
+$("data").value=S.cck8;
+applyLang();
+$("exp").value="cck8"; document.querySelector('#samples button[data-s="cck8"]').classList.add("on"); render();
+</script>
+
+</body>
+</html>
