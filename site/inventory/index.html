@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Inventory · Resources</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <a class="brand" href="../">Resources</a>
+  <a class="here" href="./">Lab Inventory</a>
+  <a href="../lnp/">LNP formulation</a>
+  <a href="../dataviz/">Data visualization</a>
+</nav>
+
+<header>
+  <div class="titles">
+    <div class="title-row">
+      <h1>Lab Inventory</h1>
+      <a class="sheet-link" href="{{sheet:folder}}" target="_blank" rel="noopener">All sheets in Google Drive ↗</a>
+    </div>
+    <p>What is on the shelves and in the freezer. Rebuilt from the lab's Google Sheets every night, so edit the sheet and this follows.</p>
+  </div>
+  <div class="tally" id="built"></div>
+</header>
+
+<main>
+  <p class="status" id="status">Loading…</p>
+  <div class="sections" id="sections"></div>
+</main>
+
+<script>
+'use strict';
+
+function line(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+const sectionDefaults = [
+  {
+    slug: 'antibody',
+    title: 'Antibody',
+    unit: ' items',
+    blurb: 'Antibody inventory will appear here once the source sheet is connected.'
+  },
+  {
+    slug: 'dna-plasmids',
+    title: 'DNA plasmids',
+    unit: ' items',
+    blurb: 'DNA plasmid inventory will appear here once the source sheet is connected.'
+  }
+];
+
+fetch('../summary.json')
+  .then((r) => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  })
+  .then((data) => {
+    document.getElementById('built').textContent = 'rebuilt ' + data.built;
+    const wrap = document.getElementById('sections');
+    // Only the inventory sections; the tools have their own cards on Resources.
+    const sections = data.sections.filter((section) => section.group === 'inventory');
+    for (const fallback of sectionDefaults) {
+      if (!sections.some((section) => section.slug === fallback.slug)) {
+        sections.push({ ...fallback, count: 0 });
+      }
+    }
+    for (const s of sections) {
+      const card = line('div', 'section-card', '');
+      const row = line('div', 'title-row', '');
+      const title = line('a', 'card-link', s.title);
+      title.href = '../' + s.slug + '/';
+      const h2 = line('h2', '', '');
+      h2.appendChild(title);
+      row.appendChild(h2);
+      // Sections built from a sheet link to it; those without one yet link to
+      // the Drive folder where their sheet will go.
+      const sheet = s.sheet || (sectionDefaults.some((d) => d.slug === s.slug) ? data.folder : '');
+      if (sheet) {
+        const edit = line('a', 'sheet-link', s.sheet ? 'Edit sheet ↗' : 'Drive folder ↗');
+        edit.href = sheet;
+        edit.target = '_blank';
+        edit.rel = 'noopener';
+        edit.title = s.sheet
+          ? 'Open ' + s.title + ' in Google Sheets to update it'
+          : 'Open the Google Drive folder that holds the inventory sheets';
+        row.appendChild(edit);
+      }
+      card.appendChild(row);
+      const count = line('div', 'count', '');
+      count.appendChild(line('strong', '', s.count));
+      count.appendChild(document.createTextNode(s.unit));
+      card.appendChild(count);
+      card.appendChild(line('p', '', s.blurb));
+      wrap.appendChild(card);
+    }
+    document.getElementById('status').hidden = true;
+  })
+  .catch((err) => {
+    const status = document.getElementById('status');
+    status.hidden = false;
+    status.textContent = 'Could not load the inventory summary: ' + err.message;
+  });
+</script>
+</body>
+</html>

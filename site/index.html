@@ -3,30 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lab Inventory</title>
+<title>Resources</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <nav class="topnav">
-  <a class="brand here" href="./">Lab Inventory</a>
-  <a href="chemicals/">Building blocks</a>
-  <a href="cells/">Cell lines</a>
-  <a href="cells/freezer-map/">Freezer map</a>
-  <a href="kits/">Kits</a>
-  <a href="antibody/">Antibody</a>
-  <a href="dna-plasmids/">DNA plasmids</a>
+  <a class="brand here" href="./">Resources</a>
+  <a href="inventory/">Lab Inventory</a>
   <a href="lnp/">LNP formulation</a>
   <a href="dataviz/">Data visualization</a>
 </nav>
 
 <header>
   <div class="titles">
-    <div class="title-row">
-      <h1>Lab Inventory</h1>
-      <a class="sheet-link" href="{{sheet:folder}}" target="_blank" rel="noopener">All sheets in Google Drive ↗</a>
-    </div>
-    <p>What is on the shelves and in the freezer. Rebuilt from the lab's Google Sheets every night, so edit the sheet and this follows.</p>
+    <h1>Resources</h1>
+    <p>The lab's inventory and the tools we use around the bench, in one place.</p>
   </div>
   <div class="tally" id="built"></div>
 </header>
@@ -46,20 +38,28 @@ function line(tag, className, text) {
   return node;
 }
 
-const sectionDefaults = [
-  {
-    slug: 'antibody',
-    title: 'Antibody',
-    unit: ' items',
-    blurb: 'Antibody inventory will appear here once the source sheet is connected.'
-  },
-  {
-    slug: 'dna-plasmids',
-    title: 'DNA plasmids',
-    unit: ' items',
-    blurb: 'DNA plasmid inventory will appear here once the source sheet is connected.'
-  }
+// Sections without a sheet yet still belong to the inventory.
+const inventoryDefaults = [
+  { slug: 'antibody', title: 'Antibody', unit: ' items', count: 0 },
+  { slug: 'dna-plasmids', title: 'DNA plasmids', unit: ' items', count: 0 }
 ];
+
+function card(href, title, blurb) {
+  const node = line('a', 'section-card', '');
+  node.href = href;
+  node.appendChild(line('h2', '', title));
+  const body = line('div', 'card-body', '');
+  node.appendChild(body);
+  node.appendChild(line('p', '', blurb));
+  return { node, body };
+}
+
+function count(n, unit) {
+  const node = line('div', 'count', '');
+  node.appendChild(line('strong', '', n));
+  node.appendChild(document.createTextNode(unit));
+  return node;
+}
 
 fetch('summary.json')
   .then((r) => {
@@ -69,47 +69,38 @@ fetch('summary.json')
   .then((data) => {
     document.getElementById('built').textContent = 'rebuilt ' + data.built;
     const wrap = document.getElementById('sections');
-    const sections = [...data.sections];
-    for (const fallback of sectionDefaults) {
-      if (!sections.some((section) => section.slug === fallback.slug)) {
-        sections.push({ ...fallback, count: 0 });
-      }
+
+    // Lab Inventory: one card, listing what each of its sections holds.
+    const inventory = data.sections.filter((s) => s.group === 'inventory');
+    for (const fallback of inventoryDefaults) {
+      if (!inventory.some((s) => s.slug === fallback.slug)) inventory.push(fallback);
     }
-    for (const s of sections) {
-      const card = line('div', 'section-card', '');
-      const row = line('div', 'title-row', '');
-      const title = line('a', 'card-link', s.title);
-      title.href = s.slug + '/';
-      const h2 = line('h2', '', '');
-      h2.appendChild(title);
-      row.appendChild(h2);
-      // Sections built from a sheet link to it; those without one yet link to
-      // the Drive folder where their sheet will go. The LNP tools have none.
-      const sheet = s.sheet || (sectionDefaults.some((d) => d.slug === s.slug) ? data.folder : '');
-      if (sheet) {
-        const edit = line('a', 'sheet-link', s.sheet ? 'Edit sheet ↗' : 'Drive folder ↗');
-        edit.href = sheet;
-        edit.target = '_blank';
-        edit.rel = 'noopener';
-        edit.title = s.sheet
-          ? 'Open ' + s.title + ' in Google Sheets to update it'
-          : 'Open the Google Drive folder that holds the inventory sheets';
-        row.appendChild(edit);
-      }
-      card.appendChild(row);
-      const count = line('div', 'count', '');
-      count.appendChild(line('strong', '', s.count));
-      count.appendChild(document.createTextNode(s.unit));
-      card.appendChild(count);
-      card.appendChild(line('p', '', s.blurb));
-      wrap.appendChild(card);
+    const inv = card(
+      'inventory/',
+      'Lab Inventory',
+      "What is on the shelves and in the freezer, rebuilt every night from the lab's Google Sheets."
+    );
+    const parts = line('ul', 'parts', '');
+    for (const s of inventory) {
+      const item = line('li', '', s.title);
+      item.appendChild(line('span', '', s.count + ' ' + s.unit.trim()));
+      parts.appendChild(item);
+    }
+    inv.body.appendChild(parts);
+    wrap.appendChild(inv.node);
+
+    // The tools sit beside it, one card each.
+    for (const s of data.sections.filter((x) => x.group === 'tool')) {
+      const tool = card(s.slug + '/', s.title, s.blurb);
+      tool.body.appendChild(count(s.count, s.unit));
+      wrap.appendChild(tool.node);
     }
     document.getElementById('status').hidden = true;
   })
   .catch((err) => {
     const status = document.getElementById('status');
     status.hidden = false;
-    status.textContent = 'Could not load the inventory summary: ' + err.message;
+    status.textContent = 'Could not load the summary: ' + err.message;
   });
 </script>
 </body>
