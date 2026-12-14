@@ -12,6 +12,7 @@ inventory/chemicals.py        Building blocks: structures, functional groups
 inventory/cells.py            Cell lines: the ATCC list, minus pricing
 inventory/kits.py             Kits: materials, formulation, protocol per kit
 lnp/                          LNP formulation tools (Streamlit app, run in the browser)
+site/dataviz/                 Prism template picker (one self-contained page)
 site/                         landing page and the shared stylesheet
 site/<slug>/                  one page per section
 .github/workflows/build.yml   rebuild on push, nightly, or on demand
@@ -26,6 +27,7 @@ dist/                         build output (gitignored)
 | Cell lines | *Cell lines* — id in `inventory/cells.py` | `/cells/` |
 | Kits | *Kit* — id in `inventory/kits.py` | `/kits/` |
 | LNP formulation | none — the app in `lnp/` | `/lnp/` |
+| Data visualization | none — `site/dataviz/index.html` | `/dataviz/` |
 
 Every section title (and its card on the landing page) has an **Edit in Google
 Sheets** link, so whoever spots a mistake can fix it at the source. The links
@@ -88,6 +90,14 @@ Edit or add pages in `lnp/pages/` as usual; only use packages Pyodide can
 load (add any new one to `requirements` in `site/lnp/index.html`). To try it
 the old way: `pip install streamlit pandas numpy plotly matplotlib openpyxl`
 then `streamlit run lnp/homepage.py`.
+
+**Data visualization** is the Prism template picker that used to live in the
+datavisualization repository. Paste a block from Excel (with its header row)
+and it recommends graphs from the lab's GraphPad Prism templates, with the
+Prism table type and the catalog page. It is one static page with no build
+step; pasted data stays in the viewer's browser. The landing-page count is the
+number of entries in the page's `const T = {…}` template list, so adding a
+template there (and its English name to `TE`) updates the count.
 
 ## Build locally
 
