@@ -232,6 +232,13 @@ el.query.addEventListener('input', (e) => {
   render();
 });
 
+// A search from the Resources page arrives as ?q=…; start with it filled in.
+const linkedQuery = new URLSearchParams(location.search).get('q');
+if (linkedQuery) {
+  el.query.value = linkedQuery;
+  state.query = linkedQuery.trim().toLowerCase();
+}
+
 el.overlay.addEventListener('click', (e) => {
   if (e.target === el.overlay) closeModal();
 });

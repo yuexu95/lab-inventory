@@ -3,7 +3,10 @@
 The lab's Resources site: **Lab Inventory**, **LNP formulation** and **Data
 visualization**, side by side in the top nav. Lab Inventory renders the lab's
 inventory sheets into searchable pages (building blocks, cell lines and the
-freezer map, kits, antibody, DNA plasmids), listed on `/inventory/`. Anything
+freezer map, kits, antibody, DNA plasmids), listed on `/inventory/`. The
+Resources page opens on a search across building blocks, cell lines and kit
+materials (it reads each section's `data.json` on first use); a result opens
+its section with the search filled in (`/chemicals/?q=…`, `/cells/?q=…`). Anything
 heavy (RDKit drawing structures) happens at build time, so what gets published
 is plain HTML, CSS, JS, JSON and SVG — no server, no cold starts, nothing to
 keep running.

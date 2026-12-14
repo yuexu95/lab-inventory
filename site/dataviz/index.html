@@ -5,37 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prism 模板选择器 · Resources</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Layout: two-pane bench — paste + detected structure on the left, ranked template picks on the right; stacks on phones */
 :root{
-  --bg:#f3f5f6; --panel:#ffffff; --fg:#17232a; --muted:#5d6d76; --line:#d9e0e4;
-  --accent:#0d6b7a; --accent-soft:#e1f0f2; --chip:#eef2f4; --warn:#a15c00; --warn-soft:#fbf0de;
-  --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  /* colours and type of the lab website (yuexu95.github.io) */
+  --bg:#EEF3F8; --dot:#E1E8F0; --panel:#FFFFFF; --fg:#15171A; --muted:#525A66; --line:#D8E0E8;
+  --accent:#0A6FC2; --accent-soft:#E3EEF9; --chip:#EEF3F8; --warn:#8A6700; --warn-soft:#FBF3D9;
+  --sans:Inter,"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0f1619; --panel:#162126; --fg:#e3eaed; --muted:#93a4ac; --line:#26353c;
-  --accent:#4fb8c7; --accent-soft:#17343a; --chip:#1d2b31; --warn:#e8a64a; --warn-soft:#33270f; color-scheme:dark}}
+  --bg:#15171A; --dot:#212429; --panel:#1E2127; --fg:#EDEFF2; --muted:#A3A8B0; --line:#2C3038;
+  --accent:#3D9BE9; --accent-soft:#16324D; --chip:#262A31; --warn:#F2CF4E; --warn-soft:#33290B; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0f1619; --panel:#162126; --fg:#e3eaed; --muted:#93a4ac; --line:#26353c;
-  --accent:#4fb8c7; --accent-soft:#17343a; --chip:#1d2b31; --warn:#e8a64a; --warn-soft:#33270f; color-scheme:dark}
+  --bg:#15171A; --dot:#212429; --panel:#1E2127; --fg:#EDEFF2; --muted:#A3A8B0; --line:#2C3038;
+  --accent:#3D9BE9; --accent-soft:#16324D; --chip:#262A31; --warn:#F2CF4E; --warn-soft:#33290B; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.55;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.55;margin:0;
+  background-image:radial-gradient(circle,var(--dot) 5.5px,transparent 6px);background-size:24px 24px}
 .wrap{max-width:calc(1180px + 2 * max(16px,env(safe-area-inset-left,0px)));margin:0 auto;display:grid;gap:20px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px}
 /* Resources site nav, in this page's own colours (dark mode included) */
-.topnav{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line);
-  padding:12px max(28px,env(safe-area-inset-right,0px)) 12px max(28px,env(safe-area-inset-left,0px));
-  font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;line-height:1.4}
-.topnav a{color:var(--muted);text-decoration:none}
-.topnav a:hover{color:var(--fg)}
-.topnav a.here{color:var(--fg);font-weight:600}
-.topnav .brand{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--fg);margin-right:8px}
+.topnav{display:flex;gap:6px 26px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line);
+  padding:16px max(28px,env(safe-area-inset-right,0px)) 0 max(28px,env(safe-area-inset-left,0px));
+  font-family:Inter,"Noto Sans SC",system-ui,sans-serif;font-size:15px;font-weight:500;line-height:1.4}
+.topnav a{position:relative;color:var(--muted);text-decoration:none;padding-bottom:13px}
+.topnav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .32s cubic-bezier(.2,.7,.3,1)}
+.topnav a:hover{color:var(--accent)}
+.topnav a:hover::after,.topnav a.here::after{transform:scaleX(1)}
+.topnav a.here{color:var(--fg)}
+.topnav a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.topnav .brand{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--fg);margin-right:10px}
+.topnav .brand::after{display:none}
 @media (max-width:860px){.topnav{padding-left:16px;padding-right:16px}}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 header > div{min-width:0}
-header h1{margin:0;font-size:1.6rem;font-weight:700;text-wrap:balance;letter-spacing:.01em}
+header h1{margin:0;font-size:1.75rem;font-weight:800;letter-spacing:-.02em;text-wrap:balance;letter-spacing:.01em}
 header p{margin:4px 0 0;color:var(--muted);max-width:66ch}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .dl{font-size:.82rem;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:4px 12px;text-decoration:none;white-space:nowrap}
@@ -46,7 +52,7 @@ header p{margin:4px 0 0;color:var(--muted);max-width:66ch}
 .lang button.on:hover{color:var(--panel)}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:860px){.grid{grid-template-columns:1fr}}
-.pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px;min-width:0}
+.pane{background:var(--panel);border:0;border-radius:22px;box-shadow:0 0 0 1px rgba(21,40,64,.08),0 12px 32px -14px rgba(30,60,100,.22);padding:24px;display:grid;gap:14px;min-width:0}
 .label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 textarea{width:100%;min-height:210px;resize:vertical;font-family:var(--mono);font-size:.82rem;line-height:1.5;
