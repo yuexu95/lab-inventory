@@ -18,25 +18,28 @@
 .panel{background:var(--raised);border-radius:22px;box-shadow:var(--tile-shadow);padding:32px;margin-top:24px}
 
 .panel h2{margin:26px 0 14px;font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
-.panel h3{margin:28px 0 12px;font-size:16px;font-weight:700;color:var(--ink)}
+.panel h3{margin:22px 0 12px;font-size:16px;font-weight:700;color:var(--ink)}
 .panel hr{border:none;border-top:1px solid var(--line);margin:30px 0 4px}
 
 .note{border-radius:12px;padding:13px 16px;font-size:14px;line-height:1.55;color:var(--ink);
   background:var(--teal-soft);border:1px solid rgba(10,111,194,.18)}
 
-.components{margin:6px 0 0;font-size:13.5px;color:var(--faint)}
+/* ---- setup row: preset + input method side by side ---- */
+.setup-row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin-top:22px}
+.preset-field{display:flex;flex-direction:column;gap:6px;flex:1 1 320px;max-width:420px}
+.components{font-size:13px;color:var(--faint);margin-top:2px}
 
-.mode{border:none;margin:22px 0 0;padding:0;display:flex;gap:22px;align-items:center;flex-wrap:wrap}
-.mode legend{float:left;margin:0 14px 0 0;padding:0;font-size:14px;font-weight:600;color:var(--soft)}
+.mode{border:none;margin:0;padding:0;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.mode legend{float:left;margin:0 4px 6px 0;padding:0;width:100%;font-size:13px;font-weight:500;color:var(--soft)}
 .mode label{display:inline-flex;align-items:center;gap:7px;font-size:15px;color:var(--ink);cursor:pointer}
 .mode input{accent-color:var(--teal);width:16px;height:16px}
 
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 18px;margin-top:20px}
+.grid.quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 18px}
 .field{display:flex;flex-direction:column;gap:6px}
 .field[hidden]{display:none}
 .field-label{font-size:13px;font-weight:500;color:var(--soft);line-height:1.3}
 .field-label abbr{cursor:help;color:var(--blue-light);text-decoration:none;border:none;font-size:12px}
-.preset-field,.name-field{display:flex;flex-direction:column;gap:6px;max-width:520px;margin-top:4px}
 
 .field input,.field select,.name-field input{font:inherit;font-size:15px;color:var(--ink);
   background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%}
@@ -45,39 +48,73 @@
   background:var(--raised);box-shadow:0 0 0 4px rgba(61,155,233,.22)}
 .field select{cursor:pointer}
 
-.mass-info{margin:18px 0 0;font-size:14px;font-weight:500;color:var(--teal);
-  background:var(--teal-soft);border-radius:10px;padding:10px 14px}
+.mass-info{margin:16px 0 0;font-size:14px;font-weight:500;color:var(--teal);
+  background:var(--teal-soft);border-radius:10px;padding:10px 14px;display:inline-block}
 .mass-info[hidden]{display:none}
 
-.go{display:inline-flex;align-items:center;gap:6px;margin-top:24px;padding:11px 22px;border:none;
-  border-radius:999px;background:var(--teal);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+/* ---- collapsible lipid-chemistry section ---- */
+.advanced{margin-top:22px;border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow:hidden}
+.advanced>summary{list-style:none;cursor:pointer;padding:14px 18px;font-size:15px;font-weight:600;color:var(--ink);
+  display:flex;align-items:center;gap:8px;user-select:none}
+.advanced>summary::-webkit-details-marker{display:none}
+.advanced>summary:hover{color:var(--teal)}
+.advanced>summary:focus-visible{outline:2px solid var(--teal);outline-offset:-4px;border-radius:12px}
+.adv-caret{display:inline-block;transition:transform .2s;color:var(--soft);font-size:13px}
+.advanced[open]>summary .adv-caret{transform:rotate(90deg)}
+.adv-hint{font-weight:400;color:var(--faint);font-size:13px}
+.advanced[open]>summary{border-bottom:1px solid var(--line)}
+.advanced .grid{margin:0;padding:18px}
+@media (prefers-reduced-motion:reduce){.adv-caret{transition:none}}
+
+/* ---- action bar ---- */
+.actions{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-top:26px}
+.name-field{display:flex;flex-direction:column;gap:6px;flex:1 1 300px;max-width:420px}
+
+.go{display:inline-flex;align-items:center;gap:6px;padding:11px 22px;border:none;
+  border-radius:999px;background:var(--teal);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
+  transition:background .15s,opacity .15s}
 .go:hover{background:#005DB6}
 .go:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .go.ghost{background:none;color:var(--teal);border:1px solid var(--line)}
 .go.ghost:hover{background:var(--teal-soft)}
+.go.ghost.danger{color:#B23B2E}
+.go.ghost.danger:hover{background:rgba(178,59,46,.08);border-color:rgba(178,59,46,.4)}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.go:disabled:hover{background:none}
+.go.flash{background:#1F8A4C;color:#fff;border-color:#1F8A4C}
 
 .err{margin:16px 0 0;color:#B23B2E;font-size:14px;font-weight:500}
 .err[hidden]{display:none}
 
+/* ---- result card ---- */
+.result-card{margin-top:24px;border:1px solid rgba(10,111,194,.18);border-radius:16px;
+  background:var(--teal-soft);padding:20px 22px}
+.result-card h3{margin:18px 0 10px}
+.result-stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1 1 150px;background:var(--raised);border-radius:12px;padding:12px 16px;
+  box-shadow:0 0 0 1px rgba(21,40,64,.06)}
+.stat-k{display:block;font-size:12px;font-weight:500;color:var(--soft);text-transform:uppercase;letter-spacing:.03em}
+.stat-v{display:block;margin-top:4px;font-size:22px;font-weight:700;color:var(--teal);font-variant-numeric:tabular-nums}
+
 .table-scroll{overflow-x:auto;margin-top:4px}
 table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-table.result{min-width:360px}
+table.result{min-width:360px;background:var(--raised);border-radius:10px}
 table th,table td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
 table thead th{font-weight:600;color:var(--soft);font-size:13px}
 table.result tbody td:last-child{text-align:right;font-weight:500}
 tr.bulk td{color:var(--teal)}
 tr.bulk.total td{font-weight:700}
 
+.hist-count{font-size:13px;font-weight:500;color:var(--faint)}
+
 #mrna-history th,#pdna-history th,#mrna-history td,#pdna-history td{text-align:right}
 #mrna-history th[scope="row"],#pdna-history th[scope="row"],
 #mrna-history thead th:first-child,#pdna-history thead th:first-child{text-align:left;color:var(--ink);font-weight:600}
 #mrna-history thead th,#pdna-history thead th{color:var(--teal);font-weight:600}
 
-.np{margin:16px 0 0;font-size:15px;color:var(--ink)}
-.np strong{color:var(--teal)}
-
 .caption{margin:12px 0 0;font-size:13px;color:var(--faint);line-height:1.5}
 .history-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
 
-@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.grid{grid-template-columns:1fr}.panel{padding:24px 20px}.calc{padding:24px 16px 56px}}
+@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.grid,.grid.quick{grid-template-columns:1fr}.panel{padding:24px 20px}.calc{padding:24px 16px 56px}
+  .actions .go{flex:1 1 auto;justify-content:center}}
