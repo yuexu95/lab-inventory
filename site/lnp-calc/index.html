@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LNP Formulation Calculator · Resources</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="calc.css">
+</head>
+<body class="dotted">
+
+<nav class="topnav">
+  <a class="brand" href="../">Resources</a>
+  <a href="../inventory/">Lab Inventory</a>
+  <a href="../lnp/">LNP formulation</a>
+  <a href="../dataviz/">Data visualization</a>
+</nav>
+
+<main class="calc">
+  <header class="calc-head">
+    <h1>🧬 LNP Formulation Calculator <span>(pDNA &amp; mRNA)</span></h1>
+    <p>Plan a lipid-nanoparticle run: pick a formulation, set the scale and ratio, and get
+    the pipetting volumes. This page runs entirely in your browser — nothing to install and
+    no wait. The same tool with the full toolkit (DOE designer, 5th component, references)
+    is on the <a href="../lnp/">LNP formulation</a> page.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Nucleic acid type">
+    <button role="tab" id="tab-mrna" aria-controls="panel-mrna" aria-selected="true" class="on">〰️ mRNA Formulation</button>
+    <button role="tab" id="tab-pdna" aria-controls="panel-pdna" aria-selected="false">🧬 pDNA Formulation</button>
+  </div>
+
+  <section id="panel-mrna" role="tabpanel" aria-labelledby="tab-mrna" class="panel"></section>
+  <section id="panel-pdna" role="tabpanel" aria-labelledby="tab-pdna" class="panel" hidden></section>
+</main>
+
+<script src="calc.js"></script>
+</body>
+</html>
