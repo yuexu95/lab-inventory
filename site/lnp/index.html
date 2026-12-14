@@ -46,7 +46,8 @@ try {
     {
       entrypoint: manifest.entrypoint,
       files,
-      requirements: ['pandas', 'numpy', 'plotly', 'matplotlib', 'openpyxl'],
+      // Only what every page needs; the DOE page installs plotly and openpyxl itself.
+      requirements: ['pandas', 'numpy'],
       // The lab website's colours (yuexu95.github.io), in place of Streamlit's red.
       streamlitConfig: {
         'theme.base': 'light',
