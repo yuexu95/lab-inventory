@@ -11,6 +11,7 @@ inventory/sources.py          Google Sheets / .xlsx readers, header matching
 inventory/chemicals.py        Building blocks: structures, functional groups
 inventory/cells.py            Cell lines: the ATCC list, minus pricing
 inventory/kits.py             Kits: materials, formulation, protocol per kit
+lnp/                          LNP formulation tools (Streamlit app, run in the browser)
 site/                         landing page and the shared stylesheet
 site/<slug>/                  one page per section
 .github/workflows/build.yml   rebuild on push, nightly, or on demand
@@ -24,6 +25,7 @@ dist/                         build output (gitignored)
 | Building blocks | *Chemical Inventory* — id in `inventory/chemicals.py` | `/chemicals/` |
 | Cell lines | *Cell lines* — id in `inventory/cells.py` | `/cells/` |
 | Kits | *Kit* — id in `inventory/kits.py` | `/kits/` |
+| LNP formulation | none — the app in `lnp/` | `/lnp/` |
 
 Columns are found by their header, so column order in a sheet does not matter,
 and a title row above the header is fine. Every tab is read; a tab with no
@@ -68,6 +70,17 @@ subtotal and PO-line columns are never carried over. Error values such as
 `#VALUE!` are dropped with a note in the build log — usually a CAS number
 the sheet turned into a date, fixed by formatting that column as plain text.
 Chinese headers (`材料名称`, `货号`, `组分`, `步骤` …) are recognised too.
+
+**LNP formulation** is the Streamlit app that used to live in the HuggfaceLNP
+repository (Hugging Face Space). It has no sheet: `build.py` copies `lnp/` to
+`dist/lnp/app/` with a `files.json` listing, and `site/lnp/index.html` runs it
+in the visitor's browser with [stlite](https://github.com/whitphx/stlite)
+(Streamlit on Pyodide), so it needs no server either. The first visit
+downloads Python into the browser (20–40 s); later visits use the cache.
+Edit or add pages in `lnp/pages/` as usual; only use packages Pyodide can
+load (add any new one to `requirements` in `site/lnp/index.html`). To try it
+the old way: `pip install streamlit pandas numpy plotly matplotlib openpyxl`
+then `streamlit run lnp/homepage.py`.
 
 ## Build locally
 

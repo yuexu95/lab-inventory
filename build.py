@@ -15,6 +15,8 @@ Output goes to dist/ :
   dist/index.html, style.css   landing page and shared styles, from site/
   dist/summary.json            section counts and the build time
   dist/<slug>/                 one folder per section: its page and data.json
+  dist/lnp/app/                the LNP Streamlit app, from lnp/, plus files.json;
+                               site/lnp/index.html runs it in the browser (stlite)
 """
 
 import argparse
@@ -31,11 +33,33 @@ from inventory.sources import read_google, read_xlsx
 ROOT = Path(__file__).parent
 SITE = ROOT / "site"
 DIST = ROOT / "dist"
+LNP = ROOT / "lnp"
 
 # Order here is the order on the landing page. Adding a section means adding a
 # module with SLUG, TITLE, UNIT, BLURB, SHEET_ID and build(), a matching
 # site/<slug>/ page, and a link in the nav of the other pages.
 SECTIONS = [chemicals, cells, kits]
+
+
+def build_lnp(out_dir):
+    """Copy the LNP Streamlit app into the site and list its files.
+
+    The app needs no sheet: it is served as-is and run in the visitor's browser
+    by stlite (Streamlit on Pyodide), so there is no server to keep awake.
+    files.json tells the page which files to load into the in-browser
+    filesystem, relative to homepage.py.
+    """
+    shutil.copytree(LNP, out_dir, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    files = sorted(
+        p.relative_to(out_dir).as_posix() for p in out_dir.rglob("*") if p.is_file()
+    )
+    (out_dir / "files.json").write_text(
+        json.dumps({"entrypoint": "homepage.py", "files": files}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
+    )
+    pages = sum(1 for f in files if f.startswith("pages/") and f.endswith(".py"))
+    print(f"[lnp]\n  {len(files)} files, {pages} pages")
+    return pages
 
 
 def main():
@@ -79,6 +103,17 @@ def main():
                 **info,
             }
         )
+
+    summary.append(
+        {
+            "slug": "lnp",
+            "title": "LNP formulation",
+            "unit": " tools",
+            "blurb": "N/P ratio and volume calculators, FDA-approved formulations, "
+            "and a DOE designer for high-throughput LNP screens.",
+            "count": build_lnp(DIST / "lnp" / "app"),
+        }
+    )
 
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     (DIST / "summary.json").write_text(
