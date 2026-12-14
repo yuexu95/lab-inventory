@@ -337,7 +337,7 @@ main{padding:24px 28px 60px}
 /* ---- Resources (home) page: tiles as on the lab website ---- */
 
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.home{max-width:1240px;padding:28px 28px 48px;display:grid;gap:20px}
+.home{max-width:1240px;margin:0 auto;padding:28px 28px 48px;display:grid;gap:20px}
 .tile{background:var(--raised);border-radius:22px;box-shadow:var(--tile-shadow);padding:32px}
 
 /* small grey label after the website's three-dot mark */
