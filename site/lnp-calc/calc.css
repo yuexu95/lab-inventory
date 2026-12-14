@@ -1,6 +1,7 @@
 /* Standalone LNP calculator — layout on top of the shared lab theme (style.css). */
 
-.calc{max-width:1240px;margin:0 auto;padding:28px 28px 64px}
+/* Full-width, like the Building blocks (chemicals) page. */
+.calc{padding:28px 28px 64px}
 
 .calc-head h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
 .calc-head h1 span{color:var(--soft);font-weight:700}
