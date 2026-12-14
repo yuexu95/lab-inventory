@@ -185,6 +185,8 @@ main{padding:24px 28px 60px}
   font-size:13px;
 }
 .status[hidden]{display:none}
+.status a{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+.door-sub{margin-top:12px}
 
 .grid{
   display:grid;

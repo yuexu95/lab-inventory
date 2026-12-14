@@ -20,12 +20,13 @@
 
 <nav class="topnav">
   <a class="brand" href="../">Resources</a>
+  <a href="../lnp-calc/">LNP Calculator</a>
   <a href="../inventory/">Lab Inventory</a>
   <a class="here" href="./">LNP formulation</a>
   <a href="../dataviz/">Data visualization</a>
 </nav>
 
-<p class="status" id="lnp-status">Loading the LNP tools… the first visit downloads Python into the browser and can take 20–40 seconds; later visits are faster.</p>
+<p class="status" id="lnp-status">Loading the full LNP toolkit… the first visit downloads Python into the browser and can take 20–40 seconds; later visits are faster. Just need N/P ratios and volumes? The <a href="../lnp-calc/">quick calculator</a> opens instantly.</p>
 <div id="lnp-app"></div>
 
 <script type="module">
@@ -46,7 +47,8 @@ try {
     {
       entrypoint: manifest.entrypoint,
       files,
-      requirements: ['pandas', 'numpy', 'plotly', 'matplotlib', 'openpyxl'],
+      // Only what every page needs; the DOE page installs plotly and openpyxl itself.
+      requirements: ['pandas', 'numpy'],
       // The lab website's colours (yuexu95.github.io), in place of Streamlit's red.
       streamlitConfig: {
         'theme.base': 'light',

@@ -1,0 +1,349 @@
+/* Standalone LNP formulation calculator — a faithful JS port of the mRNA/pDNA
+   calculator from the Streamlit app (lnp/pages/2_*.py). Same formulas, so the
+   numbers match; no Python, so it loads instantly. */
+'use strict';
+
+// Lipid compositions of FDA-approved LNPs (see the FDA Approved Formulations page).
+const PRESETS = {
+  'SM-102 (Moderna)': {
+    components: 'SM-102 / DSPC / Cholesterol / DMG-PEG 2000',
+    ion_mw: 710.182, helper_mw: 790.147, chol_mw: 386.654, peg_mw: 2509.2,
+    ion_ratio: 50.0, helper_ratio: 10.0, chol_ratio: 38.5, peg_ratio: 1.5,
+  },
+  'D-Lin-MC3-DMA (Onpattro)': {
+    components: 'D-Lin-MC3-DMA / DSPC / Cholesterol / DMG-PEG 2000',
+    ion_mw: 642.1, helper_mw: 790.147, chol_mw: 386.654, peg_mw: 2509.2,
+    ion_ratio: 50.0, helper_ratio: 10.0, chol_ratio: 38.5, peg_ratio: 1.5,
+  },
+  'ALC-0315 (Pfizer-BioNTech)': {
+    components: 'ALC-0315 / DSPC / Cholesterol / ALC-0159',
+    ion_mw: 766.0, helper_mw: 790.147, chol_mw: 386.654, peg_mw: 2332.0,
+    ion_ratio: 46.3, helper_ratio: 9.4, chol_ratio: 42.7, peg_ratio: 1.6,
+  },
+};
+
+// Extra-buffer factors for bulk preparation: ethanol phase x1.5, aqueous phase x1.2.
+const BULK = {
+  'Helper (μL)': 1.5, 'Cholesterol (μL)': 1.5, 'PEG (μL)': 1.5, 'Ethanol (μL)': 1.5,
+  'Ethanol Master Mix (μL)': 1.5, 'Ion Lipid (μL)': 1.5, 'Ethanol Phase Total (μL)': 1.5,
+  '250mM Citrate (μL)': 1.2, '100mM Citrate (μL)': 1.2, 'Water (μL)': 1.2,
+  'Aqueous Master Mix (μL)': 1.2, 'Nucleic Acid (μL)': 1.2, 'Aqueous Phase Total (μL)': 1.2,
+  'RNA (μg)': 1.2, 'DNA (μg)': 1.2,
+};
+
+function fmtRatio(v) {
+  return Number.isInteger(v) ? `${v}:1` : `${v.toFixed(1)}:1`;
+}
+
+// N/P ratio: P (μmol) = nucleic-acid mass (μg) / 330; N (μmol) = ionizable-lipid μmol × amines.
+function npRatio(naMassUg, ionLipidMoles, amines) {
+  const phosphateUmol = (naMassUg * 1e-6) / 330.0 * 1e6;
+  const amineUmol = ionLipidMoles * amines;
+  return { np: phosphateUmol > 0 ? amineUmol / phosphateUmol : 0, amineUmol, phosphateUmol };
+}
+
+// Core formulation: returns the eight pipetting volumes plus the derived totals.
+function makeFormulation(p) {
+  const ionMoles = (p.scale * p.ionToNaRatio) / p.ionMw;
+  const helperMoles = ionMoles * p.helperRatio / p.ionRatio;
+  const cholMoles = ionMoles * p.cholRatio / p.ionRatio;
+  const pegMoles = ionMoles * p.pegRatio / p.ionRatio;
+
+  const ionMass = ionMoles * p.ionMw;
+  const helperMass = helperMoles * p.helperMw;
+  const cholMass = cholMoles * p.cholMw;
+  const pegMass = pegMoles * p.pegMw;
+
+  const finalVol = p.scale / 0.1;
+  const ionVol = ionMass / p.ionConc;
+  const helperVol = helperMass / p.helperConc;
+  const cholVol = cholMass / p.cholConc;
+  const pegVol = pegMass / p.pegConc;
+  const ethanol = finalVol / (p.aqEthRatio + 1) - ionVol - helperVol - cholVol - pegVol;
+  const ethanolPhase = ionVol + helperVol + cholVol + pegVol + ethanol;
+
+  const aqueousPhase = finalVol * (p.aqEthRatio / (p.aqEthRatio + 1));
+  const naVol = p.scale / p.stockConc;
+  const citrateVol = 0.1 * aqueousPhase;
+  const waterVol = aqueousPhase - naVol - citrateVol;
+
+  return {
+    ionVol, helperVol, cholVol, pegVol, ethanol, naVol, citrateVol, waterVol,
+    ethanolPhase, aqueousPhase, ionMoles,
+    ethanolMasterMix: helperVol + cholVol + pegVol + ethanol, // ion lipid added separately
+    aqueousMasterMix: citrateVol + waterVol,
+  };
+}
+
+const num = (v) => (Number.isFinite(v) ? v : 0);
+const f2 = (v) => num(v).toFixed(2);
+
+// One panel (mRNA or pDNA). `kind` picks the labels/defaults that differ between them.
+function buildPanel(kind) {
+  const isMrna = kind === 'mrna';
+  const panel = document.getElementById(`panel-${kind}`);
+  const naShort = isMrna ? 'RNA' : 'DNA';
+  const citrateKey = isMrna ? '100mM Citrate (μL)' : '250mM Citrate (μL)';
+  const defaults = isMrna
+    ? { scale: 3, stock: 1, np: 6, mass: 10, aq: 3 }
+    : { scale: 5, stock: 1, np: 8, mass: 17, aq: 3 };
+  const history = [];
+
+  const field = (label, id, value, step, help) => `
+    <label class="field">
+      <span class="field-label">${label}${help ? ` <abbr title="${help}">ⓘ</abbr>` : ''}</span>
+      <input type="number" id="${kind}-${id}" value="${value}" step="${step}" min="0" inputmode="decimal">
+    </label>`;
+
+  panel.innerHTML = `
+    <div class="note ${isMrna ? 'note-mrna' : 'note-pdna'}">
+      ${isMrna
+        ? 'This calculator is designed for messenger RNA (mRNA). For mRNA delivery, the citrate buffer stock is typically 100 mM, added at 1/10 of the aqueous phase (10 mM final).'
+        : 'This calculator is designed for double-stranded plasmid DNA (dsDNA). For single-stranded DNA (ssDNA), adjust the calculations accordingly. For pDNA delivery, the citrate buffer concentration is typically 25 mM.'}
+    </div>
+
+    <h2>📋 ${naShort} Formulation Parameters</h2>
+
+    <label class="field preset-field">
+      <span class="field-label">Preset Formulation</span>
+      <select id="${kind}-preset">${Object.keys(PRESETS).map((n) => `<option>${n}</option>`).join('')}</select>
+    </label>
+    <p class="components" id="${kind}-components"></p>
+
+    <fieldset class="mode">
+      <legend>Select Input Method</legend>
+      <label><input type="radio" name="${kind}-mode" value="mass"> Mass Ratio</label>
+      <label><input type="radio" name="${kind}-mode" value="np" checked> N/P Ratio</label>
+    </fieldset>
+
+    <div class="grid">
+      ${field(`${naShort} Scale (μg)`, 'scale', defaults.scale, 1, isMrna ? '' : 'Minimum DNA per LNP is typically ~3 μg')}
+      ${field(`${naShort} Stock (μg/μL)`, 'stock', defaults.stock, 0.1, `Concentration of the ${naShort} stock solution`)}
+      <label class="field" id="${kind}-np-field">
+        <span class="field-label">N/P Ratio <abbr title="${isMrna ? 'N/P 6 ≈ Mass Ratio ~10:1 for SM-102' : 'N/P 8 ≈ Mass Ratio ~17:1 for SM-102'}">ⓘ</abbr></span>
+        <input type="number" id="${kind}-np" value="${defaults.np}" step="0.5" min="0" inputmode="decimal">
+      </label>
+      <label class="field" id="${kind}-mass-field" hidden>
+        <span class="field-label">Ionizable Lipid to ${naShort} Mass Ratio</span>
+        <input type="number" id="${kind}-mass" value="${defaults.mass}" step="${isMrna ? 0.1 : 1}" min="0" inputmode="decimal">
+      </label>
+      ${field('Aqueous to Ethanol Ratio', 'aq', defaults.aq, 0.1, 'Common ratio is 3:1')}
+
+      ${field('Ionizable Lipid MW (μg/μmol)', 'ion_mw', '', 1, 'Set by the preset; edit for other lipids')}
+      ${field('Helper Lipid MW (μg/μmol)', 'helper_mw', '', 1, 'DSPC MW = 790.147')}
+      ${field('Cholesterol MW (μg/μmol)', 'chol_mw', '', 1, 'Cholesterol MW = 386.654')}
+      ${field('PEG-Lipid MW (μg/μmol)', 'peg_mw', '', 1, 'DMG-PEG 2000 = 2509.2, ALC-0159 = 2332.0')}
+
+      ${field('Ionizable Lipid Conc (μg/μL)', 'ion_conc', 10, 1, '')}
+      ${field('Helper Lipid Conc (μg/μL)', 'helper_conc', 10, 1, '')}
+      ${field('Cholesterol Conc (μg/μL)', 'chol_conc', 10, 1, '')}
+      ${field('PEG-Lipid Conc (μg/μL)', 'peg_conc', 10, 1, '')}
+
+      ${field('Ionizable Lipid Molar %', 'ion_ratio', '', 0.1, '')}
+      ${field('Helper Lipid Molar %', 'helper_ratio', '', 0.1, '')}
+      ${field('Cholesterol Molar %', 'chol_ratio', '', 0.1, '')}
+      ${field('PEG-Lipid Molar %', 'peg_ratio', '', 0.1, '')}
+
+      ${field('Bulk Preparation Times', 'bulk', 1, 1, 'Prepare extra volume for bulk LNP formulation')}
+      ${field('Amines per Ionizable Lipid', 'amines', 1, 1, 'Ionizable tertiary amine groups per lipid molecule')}
+    </div>
+
+    <p class="mass-info" id="${kind}-massinfo"></p>
+
+    <label class="field name-field">
+      <span class="field-label">Formulation Name</span>
+      <input type="text" id="${kind}-name" placeholder="Enter name for this ${naShort} formulation">
+    </label>
+
+    <button type="button" class="go" id="${kind}-calc">📊 Calculate ${naShort} Formulation</button>
+    <p class="err" id="${kind}-err" hidden></p>
+
+    <div id="${kind}-result"></div>
+
+    <div id="${kind}-history-wrap" hidden>
+      <hr>
+      <h2>📋 ${naShort} Formulation History</h2>
+      <div class="table-scroll"><table id="${kind}-history"></table></div>
+      <p class="caption">Bulk columns appear when Bulk Preparation Times &gt; 1: volume × Bulk Times, plus extra buffer (ethanol phase ×1.5, aqueous phase and nucleic acid ×1.2).</p>
+      <div class="history-actions">
+        <button type="button" class="go ghost" id="${kind}-csv">📥 Download ${naShort} History (CSV)</button>
+        <button type="button" class="go ghost" id="${kind}-clear">🗑️ Clear ${naShort} History</button>
+      </div>
+    </div>`;
+
+  const $ = (id) => document.getElementById(`${kind}-${id}`);
+  const val = (id) => parseFloat($(id).value);
+
+  function applyPreset() {
+    const p = PRESETS[$('preset').value];
+    $('ion_mw').value = p.ion_mw;
+    $('helper_mw').value = p.helper_mw;
+    $('chol_mw').value = p.chol_mw;
+    $('peg_mw').value = p.peg_mw;
+    $('ion_ratio').value = p.ion_ratio;
+    $('helper_ratio').value = p.helper_ratio;
+    $('chol_ratio').value = p.chol_ratio;
+    $('peg_ratio').value = p.peg_ratio;
+    $('components').textContent = `Components: ${p.components}`;
+  }
+  applyPreset();
+  $('preset').addEventListener('change', applyPreset);
+
+  function mode() {
+    return panel.querySelector(`input[name="${kind}-mode"]:checked`).value;
+  }
+  function syncMode() {
+    const np = mode() === 'np';
+    $('np-field').hidden = !np;
+    $('mass-field').hidden = np;
+    updateMassInfo();
+  }
+  panel.querySelectorAll(`input[name="${kind}-mode"]`).forEach((r) => r.addEventListener('change', syncMode));
+
+  // The mass ratio derived from an N/P ratio: Mass Ratio = (N/P × MW) / (Amines × 330).
+  function massRatio() {
+    if (mode() === 'np') return (val('np') * val('ion_mw')) / (val('amines') * 330);
+    return val('mass');
+  }
+  function updateMassInfo() {
+    if (mode() === 'np') {
+      $('massinfo').hidden = false;
+      $('massinfo').textContent = `📊 Calculated Mass Ratio: ${massRatio().toFixed(2)}:1 (from N/P ratio ${val('np').toFixed(2)})`;
+    } else {
+      $('massinfo').hidden = true;
+    }
+  }
+  ['np', 'ion_mw', 'amines'].forEach((id) => $(id).addEventListener('input', updateMassInfo));
+  syncMode();
+
+  function calculate() {
+    $('err').hidden = true;
+    if (!(val('stock') > 0) || !(val('ion_mw') > 0) || !(val('ion_conc') > 0)) {
+      $('err').hidden = false;
+      $('err').textContent = 'All concentrations and MWs must be positive values!';
+      return;
+    }
+    const scale = val('scale');
+    const amines = val('amines');
+    const times = Math.max(1, Math.round(val('bulk')) || 1);
+    const v = makeFormulation({
+      scale, stockConc: val('stock'), ionToNaRatio: massRatio(), aqEthRatio: val('aq'),
+      ionMw: val('ion_mw'), helperMw: val('helper_mw'), cholMw: val('chol_mw'), pegMw: val('peg_mw'),
+      ionConc: val('ion_conc'), helperConc: val('helper_conc'), cholConc: val('chol_conc'), pegConc: val('peg_conc'),
+      ionRatio: val('ion_ratio'), helperRatio: val('helper_ratio'), cholRatio: val('chol_ratio'), pegRatio: val('peg_ratio'),
+    });
+    const { np } = npRatio(scale, v.ionMoles, amines);
+
+    const rows = [
+      ['Ionizable Lipid', v.ionVol], ['Helper Lipid', v.helperVol], ['Cholesterol', v.cholVol],
+      ['PEG-Lipid', v.pegVol], ['Ethanol', v.ethanol], [naShort, v.naVol],
+      ['Citrate', v.citrateVol], ['Water', v.waterVol],
+    ];
+    const columnTotal = rows.reduce((s, r) => s + r[1], 0);
+
+    let html = '<h3>Formulation</h3><div class="table-scroll"><table class="result"><thead><tr><th>Component</th><th>Volume (μL)</th></tr></thead><tbody>';
+    html += rows.map((r) => `<tr><td>${r[0]}</td><td>${f2(r[1])}</td></tr>`).join('');
+    if (times > 1) {
+      html += `<tr class="bulk"><td>Ethanol Master Mix ×${times} (1.5×)</td><td>${f2(v.ethanolMasterMix * times * 1.5)}</td></tr>`;
+      html += `<tr class="bulk"><td>Aqueous Master Mix ×${times} (1.2×)</td><td>${f2(v.aqueousMasterMix * times * 1.2)}</td></tr>`;
+      html += `<tr class="bulk total"><td>Bulk Total ×${times} (1.2×)</td><td>${f2(columnTotal * times * 1.2)}</td></tr>`;
+    }
+    html += '</tbody></table></div>';
+    html += `<p class="np">N/P Ratio: <strong>${np.toFixed(3)}</strong> · Mass Ratio: <strong>${fmtRatio(massRatio())}</strong> · Target LNP Volume: <strong>${f2(v.ethanolPhase + v.aqueousPhase)} μL</strong></p>`;
+    $('result').innerHTML = html;
+
+    // One history record, keyed exactly as the Streamlit version so the CSV matches.
+    const rec = { Name: $('name').value || 'Unnamed', Preset: $('preset').value };
+    if (!isMrna) rec['Ion Lipid (MW)'] = f2(val('ion_mw'));
+    Object.assign(rec, {
+      'Helper (μL)': f2(v.helperVol), 'Cholesterol (μL)': f2(v.cholVol), 'PEG (μL)': f2(v.pegVol),
+      'Ethanol (μL)': f2(v.ethanol), 'Ethanol Master Mix (μL)': f2(v.ethanolMasterMix),
+      'Ion Lipid (μL)': f2(v.ionVol), 'Ethanol Phase Total (μL)': f2(v.ethanolPhase),
+      [citrateKey]: f2(v.citrateVol), 'Water (μL)': f2(v.waterVol),
+      'Aqueous Master Mix (μL)': f2(v.aqueousMasterMix), 'Nucleic Acid (μL)': f2(v.naVol),
+      'Aqueous Phase Total (μL)': f2(v.aqueousPhase), 'Bulk Times': times,
+      [`${naShort} (μg)`]: f2(scale), 'N/P Ratio': np.toFixed(3),
+      [`Ion:${naShort} Ratio`]: fmtRatio(massRatio()),
+      'Ion%': `${val('ion_ratio').toFixed(1)}%`, 'Helper%': `${val('helper_ratio').toFixed(1)}%`,
+      'Chol%': `${val('chol_ratio').toFixed(1)}%`, 'PEG%': `${val('peg_ratio').toFixed(2)}%`,
+      [isMrna ? 'Target LNP Volume (μL)' : 'LNP total (μL)']: f2(v.ethanolPhase + v.aqueousPhase),
+    });
+    history.push(rec);
+    renderHistory();
+  }
+  $('calc').addEventListener('click', calculate);
+
+  // History as a vertical table: parameters as rows, one column per formulation,
+  // with an extra bulk column beside any run whose Bulk Times > 1.
+  function verticalColumns() {
+    const cols = [];
+    history.forEach((rec, i) => {
+      const label = `#${i + 1} ${rec.Name}`;
+      const main = {};
+      Object.keys(rec).forEach((k) => { if (k !== 'Name') main[k] = String(rec[k]); });
+      cols.push([label, main]);
+      const times = parseInt(rec['Bulk Times'], 10) || 1;
+      if (times > 1) {
+        const bulk = {};
+        Object.keys(rec).forEach((k) => {
+          if (k === 'Name') return;
+          bulk[k] = (k in BULK) ? (parseFloat(rec[k]) * times * BULK[k]).toFixed(2) : '';
+        });
+        cols.push([`${label} · Bulk ×${times}`, bulk]);
+      }
+    });
+    return cols;
+  }
+  function renderHistory() {
+    const wrap = document.getElementById(`${kind}-history-wrap`);
+    if (!history.length) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    const cols = verticalColumns();
+    const params = [];
+    history.forEach((rec) => Object.keys(rec).forEach((k) => {
+      if (k !== 'Name' && !params.includes(k)) params.push(k);
+    }));
+    let html = `<thead><tr><th>Parameter</th>${cols.map((c) => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>`;
+    html += params.map((p) =>
+      `<tr><th scope="row">${p}</th>${cols.map((c) => `<td>${c[1][p] ?? ''}</td>`).join('')}</tr>`
+    ).join('');
+    html += '</tbody>';
+    document.getElementById(`${kind}-history`).innerHTML = html;
+  }
+  document.getElementById(`${kind}-clear`).addEventListener('click', () => {
+    history.length = 0; renderHistory(); $('result').innerHTML = '';
+  });
+  document.getElementById(`${kind}-csv`).addEventListener('click', () => {
+    const cols = verticalColumns();
+    const params = [];
+    history.forEach((rec) => Object.keys(rec).forEach((k) => {
+      if (k !== 'Name' && !params.includes(k)) params.push(k);
+    }));
+    const esc = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+    const lines = [['Parameter', ...cols.map((c) => c[0])].map(esc).join(',')];
+    params.forEach((p) => lines.push([p, ...cols.map((c) => c[1][p] ?? '')].map(esc).join(',')));
+    // utf-8-sig BOM so Excel shows μ correctly.
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${kind}_history.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}
+
+buildPanel('mrna');
+buildPanel('pdna');
+
+// Tab switching.
+const tabs = { mrna: document.getElementById('tab-mrna'), pdna: document.getElementById('tab-pdna') };
+function selectTab(kind) {
+  for (const k of ['mrna', 'pdna']) {
+    const on = k === kind;
+    tabs[k].setAttribute('aria-selected', on ? 'true' : 'false');
+    tabs[k].classList.toggle('on', on);
+    document.getElementById(`panel-${k}`).hidden = !on;
+  }
+}
+tabs.mrna.addEventListener('click', () => selectTab('mrna'));
+tabs.pdna.addEventListener('click', () => selectTab('pdna'));

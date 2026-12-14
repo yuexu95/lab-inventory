@@ -95,9 +95,22 @@ in the visitor's browser with [stlite](https://github.com/whitphx/stlite)
 (Streamlit on Pyodide), so it needs no server either. The first visit
 downloads Python into the browser (20–40 s); later visits use the cache.
 Edit or add pages in `lnp/pages/` as usual; only use packages Pyodide can
-load (add any new one to `requirements` in `site/lnp/index.html`). To try it
-the old way: `pip install streamlit pandas numpy plotly matplotlib openpyxl`
-then `streamlit run lnp/homepage.py`.
+load. Everything in `requirements` in `site/lnp/index.html` is downloaded
+before any page shows, so keep that list to what every page needs: a package
+only one page uses is installed by that page (see the top of the
+High-Throughput Formulation page, which loads plotly and openpyxl with
+`await micropip.install(...)`). That top-level `await` works in stlite only,
+so `streamlit run lnp/homepage.py` runs every page except that one.
+
+**Quick N/P & volume calculator** (`site/lnp-calc/`) is the mRNA/pDNA
+formulation calculator rewritten as a plain static page — the same formulas
+as the Streamlit `2_🧬_LNP_Formulation_Calculator.py`, ported to
+`calc.js`, with no Python download, so it opens instantly. It covers the
+common case (presets, N/P or mass ratio, volumes, bulk scaling, history and
+CSV export); the full toolkit stays on the stlite page. It is a static page,
+so `build.py` just copies it; if you change the calculator's formulas, change
+them in both places. It is linked from the home LNP tile and from the top of
+the LNP formulation page.
 
 **Data visualization** is the Prism template picker that used to live in the
 datavisualization repository. Paste a block from Excel (with its header row)

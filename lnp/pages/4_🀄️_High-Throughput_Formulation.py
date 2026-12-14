@@ -1,13 +1,25 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import itertools
 from datetime import datetime
 from io import BytesIO
 
 st.set_page_config(page_title="LNP-Flow: Professional DOE Designer", page_icon="🀄", layout="wide")
+
+# plotly and openpyxl are only needed on this page, so the browser build (stlite)
+# downloads them the first time this page opens instead of before the whole app
+# starts. Top-level await works in stlite only, not in `streamlit run`.
+try:
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
+    import openpyxl  # noqa: F401  (the Excel export engine)
+except ModuleNotFoundError:
+    import micropip
+    with st.spinner("Loading the charting and Excel libraries (first visit only)…"):
+        await micropip.install(["plotly", "openpyxl"])
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
 
 st.title("🀄 LNP-Flow: Professional DOE Designer")
 st.markdown("""

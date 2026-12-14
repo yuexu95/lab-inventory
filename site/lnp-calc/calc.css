@@ -1,0 +1,82 @@
+/* Standalone LNP calculator — layout on top of the shared lab theme (style.css). */
+
+.calc{max-width:1240px;margin:0 auto;padding:28px 28px 64px}
+
+.calc-head h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.calc-head h1 span{color:var(--soft);font-weight:700}
+.calc-head p{margin:12px 0 0;max-width:62em;font-size:15.5px;line-height:1.65;color:var(--soft)}
+.calc-head a{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+
+.tabs{display:flex;gap:4px;margin:28px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{appearance:none;background:none;border:none;font:inherit;font-size:15px;font-weight:600;
+  color:var(--soft);padding:12px 18px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--teal);border-bottom-color:var(--teal)}
+.tabs button:focus-visible{outline:2px solid var(--teal);outline-offset:-4px;border-radius:6px}
+
+.panel{background:var(--raised);border-radius:22px;box-shadow:var(--tile-shadow);padding:32px;margin-top:24px}
+
+.panel h2{margin:26px 0 14px;font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.panel h3{margin:28px 0 12px;font-size:16px;font-weight:700;color:var(--ink)}
+.panel hr{border:none;border-top:1px solid var(--line);margin:30px 0 4px}
+
+.note{border-radius:12px;padding:13px 16px;font-size:14px;line-height:1.55;color:var(--ink);
+  background:var(--teal-soft);border:1px solid rgba(10,111,194,.18)}
+
+.components{margin:6px 0 0;font-size:13.5px;color:var(--faint)}
+
+.mode{border:none;margin:22px 0 0;padding:0;display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.mode legend{float:left;margin:0 14px 0 0;padding:0;font-size:14px;font-weight:600;color:var(--soft)}
+.mode label{display:inline-flex;align-items:center;gap:7px;font-size:15px;color:var(--ink);cursor:pointer}
+.mode input{accent-color:var(--teal);width:16px;height:16px}
+
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 18px;margin-top:20px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field[hidden]{display:none}
+.field-label{font-size:13px;font-weight:500;color:var(--soft);line-height:1.3}
+.field-label abbr{cursor:help;color:var(--blue-light);text-decoration:none;border:none;font-size:12px}
+.preset-field,.name-field{display:flex;flex-direction:column;gap:6px;max-width:520px;margin-top:4px}
+
+.field input,.field select,.name-field input{font:inherit;font-size:15px;color:var(--ink);
+  background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%}
+.field input:hover,.field select:hover{border-color:#B9C6D4}
+.field input:focus,.field select:focus,.name-field input:focus{outline:none;border-color:var(--teal);
+  background:var(--raised);box-shadow:0 0 0 4px rgba(61,155,233,.22)}
+.field select{cursor:pointer}
+
+.mass-info{margin:18px 0 0;font-size:14px;font-weight:500;color:var(--teal);
+  background:var(--teal-soft);border-radius:10px;padding:10px 14px}
+.mass-info[hidden]{display:none}
+
+.go{display:inline-flex;align-items:center;gap:6px;margin-top:24px;padding:11px 22px;border:none;
+  border-radius:999px;background:var(--teal);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.go:hover{background:#005DB6}
+.go:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.go.ghost{background:none;color:var(--teal);border:1px solid var(--line)}
+.go.ghost:hover{background:var(--teal-soft)}
+
+.err{margin:16px 0 0;color:#B23B2E;font-size:14px;font-weight:500}
+.err[hidden]{display:none}
+
+.table-scroll{overflow-x:auto;margin-top:4px}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.result{min-width:360px}
+table th,table td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+table thead th{font-weight:600;color:var(--soft);font-size:13px}
+table.result tbody td:last-child{text-align:right;font-weight:500}
+tr.bulk td{color:var(--teal)}
+tr.bulk.total td{font-weight:700}
+
+#mrna-history th,#pdna-history th,#mrna-history td,#pdna-history td{text-align:right}
+#mrna-history th[scope="row"],#pdna-history th[scope="row"],
+#mrna-history thead th:first-child,#pdna-history thead th:first-child{text-align:left;color:var(--ink);font-weight:600}
+#mrna-history thead th,#pdna-history thead th{color:var(--teal);font-weight:600}
+
+.np{margin:16px 0 0;font-size:15px;color:var(--ink)}
+.np strong{color:var(--teal)}
+
+.caption{margin:12px 0 0;font-size:13px;color:var(--faint);line-height:1.5}
+.history-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+
+@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.panel{padding:24px 20px}.calc{padding:24px 16px 56px}}
