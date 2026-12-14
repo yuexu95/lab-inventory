@@ -1,6 +1,9 @@
-# Lab Inventory — static site
+# Resources — static site
 
-Renders the lab's inventory sheets into a searchable static site. Anything
+The lab's Resources site: **Lab Inventory**, **LNP formulation** and **Data
+visualization**, side by side in the top nav. Lab Inventory renders the lab's
+inventory sheets into searchable pages (building blocks, cell lines and the
+freezer map, kits, antibody, DNA plasmids), listed on `/inventory/`. Anything
 heavy (RDKit drawing structures) happens at build time, so what gets published
 is plain HTML, CSS, JS, JSON and SVG — no server, no cold starts, nothing to
 keep running.
@@ -13,7 +16,8 @@ inventory/cells.py            Cell lines: the ATCC list, minus pricing
 inventory/kits.py             Kits: materials, formulation, protocol per kit
 lnp/                          LNP formulation tools (Streamlit app, run in the browser)
 site/dataviz/                 Prism template picker (one self-contained page)
-site/                         landing page and the shared stylesheet
+site/                         the Resources page and the shared stylesheet
+site/inventory/               the Lab Inventory overview
 site/<slug>/                  one page per section
 .github/workflows/build.yml   rebuild on push, nightly, or on demand
 dist/                         build output (gitignored)
@@ -23,13 +27,14 @@ dist/                         build output (gitignored)
 
 | Section | Google Sheet | Page |
 | --- | --- | --- |
+| *Lab Inventory overview* | all of the below | `/inventory/` |
 | Building blocks | *Chemical Inventory* — id in `inventory/chemicals.py` | `/chemicals/` |
 | Cell lines | *Cell lines* — id in `inventory/cells.py` | `/cells/` |
 | Kits | *Kit* — id in `inventory/kits.py` | `/kits/` |
 | LNP formulation | none — the app in `lnp/` | `/lnp/` |
 | Data visualization | none — `site/dataviz/index.html` | `/dataviz/` |
 
-Every section title (and its card on the landing page) has an **Edit in Google
+Every section title (and its card on the Lab Inventory page) has an **Edit in Google
 Sheets** link, so whoever spots a mistake can fix it at the source. The links
 are filled in at build time from each module's `SHEET_ID`: a page writes
 `href="{{sheet:<slug>}}"`, and `{{sheet:folder}}` is the shared
@@ -95,7 +100,7 @@ then `streamlit run lnp/homepage.py`.
 datavisualization repository. Paste a block from Excel (with its header row)
 and it recommends graphs from the lab's GraphPad Prism templates, with the
 Prism table type and the catalog page. It is one static page with no build
-step; pasted data stays in the viewer's browser. The landing-page count is the
+step; pasted data stays in the viewer's browser. The count on the Resources page is the
 number of entries in the page's `const T = {…}` template list, so adding a
 template there (and its English name to `TE`) updates the count.
 
@@ -143,8 +148,10 @@ ordinary static folder that any host will serve.
    `{"count": n}`. `inventory/cells.py` is the smallest example.
 2. Add `site/<slug>/index.html` and `app.js`; copying `site/cells/` is the
    quickest start. The page fetches its own `data.json`.
-3. Append the module to `SECTIONS` in `build.py`, and add a link to the
-   `<nav class="topnav">` of the other pages.
+3. Append the module to `SECTIONS` in `build.py`; it then shows up on
+   `/inventory/` and in the Lab Inventory card on the Resources page. Its
+   page's `<nav class="topnav">` is the same four links as every other page,
+   with `class="here"` on Lab Inventory.
 4. Share the new sheet with the service account.
 
 ## Structure caveats (building blocks)

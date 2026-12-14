@@ -12,8 +12,10 @@ Data source per section, in order of preference:
   2. Google Sheets   - set GOOGLE_SERVICE_ACCOUNT_JSON in the environment
 
 Output goes to dist/ :
-  dist/index.html, style.css   landing page and shared styles, from site/
-  dist/summary.json            section counts and the build time
+  dist/index.html, style.css   the Resources page and shared styles, from site/
+  dist/inventory/              the Lab Inventory overview
+  dist/summary.json            section counts and the build time; "group" says
+                               whether a section is inventory or a tool
   dist/<slug>/                 one folder per section: its page and data.json
   dist/dataviz/                the Prism template picker, a single static page
   dist/lnp/app/                the LNP Streamlit app, from lnp/, plus files.json;
@@ -41,9 +43,10 @@ LNP = ROOT / "lnp"
 # of their own yet (Antibody, DNA plasmids) and the landing page link here.
 DRIVE_FOLDER = "https://drive.google.com/drive/folders/1l-D2Ot-VnwWEupCyqkCMrLd9pykWdI2U"
 
-# Order here is the order on the landing page. Adding a section means adding a
+# Order here is the order on the Lab Inventory page. Adding a section means adding a
 # module with SLUG, TITLE, UNIT, BLURB, SHEET_ID and build(), a matching
-# site/<slug>/ page, and a link in the nav of the other pages.
+# site/<slug>/ page; it is listed on Lab Inventory, and the top nav (Resources,
+# Lab Inventory, LNP formulation, Data visualization) stays as it is.
 SECTIONS = [chemicals, cells, kits]
 
 
@@ -138,6 +141,7 @@ def main():
         summary.append(
             {
                 "slug": section.SLUG,
+                "group": "inventory",
                 "title": section.TITLE,
                 "unit": section.UNIT,
                 "blurb": section.BLURB,
@@ -149,6 +153,7 @@ def main():
     summary.append(
         {
             "slug": "lnp",
+            "group": "tool",
             "title": "LNP formulation",
             "unit": " tools",
             "blurb": "N/P ratio and volume calculators, FDA-approved formulations, "
@@ -160,6 +165,7 @@ def main():
     summary.append(
         {
             "slug": "dataviz",
+            "group": "tool",
             "title": "Data visualization",
             "unit": " Prism templates",
             "blurb": "Paste data from Excel to get the right GraphPad Prism template: "
