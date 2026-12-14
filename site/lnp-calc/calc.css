@@ -141,3 +141,5 @@ tr.bulk.total td{font-weight:700}
 @media (max-width:720px){.phases{grid-template-columns:1fr}}
 @media (max-width:560px){.grid,.grid.quick{grid-template-columns:1fr}.panel{padding:24px 20px}.calc{padding:24px 16px 56px}
   .actions .go{flex:1 1 auto;justify-content:center}}
+
+.field-label .opt{font-weight:400;color:var(--faint);font-size:11.5px}
