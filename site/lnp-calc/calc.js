@@ -266,29 +266,48 @@ function buildPanel(kind) {
 
   function renderResult(r) {
     const { v, np, scale, times, massR } = r;
-    const rows = [
-      ['Ionizable Lipid', v.ionVol], ['Helper Lipid', v.helperVol], ['Cholesterol', v.cholVol],
-      ['PEG-Lipid', v.pegVol], ['Ethanol', v.ethanol], [naShort, v.naVol],
-      ['Citrate', v.citrateVol], ['Water', v.waterVol],
-    ];
-    const columnTotal = rows.reduce((s, row) => s + row[1], 0);
     const target = v.ethanolPhase + v.aqueousPhase;
+    const bulk = times > 1;
+
+    // One phase sub-table: component rows, a phase subtotal, and (in bulk mode)
+    // the master mix and scaled phase total with its buffer factor.
+    const phaseTable = (rows, subtotal, mmLabel, mmVal, factor) => {
+      let h = '<div class="table-scroll"><table class="result"><tbody>';
+      h += rows.map((row) => `<tr><td>${row[0]}</td><td>${f2(row[1])}</td></tr>`).join('');
+      h += `<tr class="subtotal"><td>Phase total</td><td>${f2(subtotal)}</td></tr>`;
+      if (bulk) {
+        h += `<tr class="bulk"><td>${mmLabel} ×${times} (${factor}×)</td><td>${f2(mmVal * times * factor)}</td></tr>`;
+        h += `<tr class="bulk total"><td>Phase total ×${times} (${factor}×)</td><td>${f2(subtotal * times * factor)}</td></tr>`;
+      }
+      return h + '</tbody></table></div>';
+    };
+
+    const ethRows = [
+      ['Ionizable Lipid', v.ionVol], ['Helper Lipid', v.helperVol], ['Cholesterol', v.cholVol],
+      ['PEG-Lipid', v.pegVol], ['Ethanol', v.ethanol],
+    ];
+    const aqRows = [[naShort, v.naVol], ['Citrate', v.citrateVol], ['Water', v.waterVol]];
 
     let html = '<div class="result-card">';
     html += `<div class="result-stats">
       <div class="stat"><span class="stat-k">N/P Ratio</span><span class="stat-v">${np.toFixed(3)}</span></div>
       <div class="stat"><span class="stat-k">Mass Ratio</span><span class="stat-v">${fmtRatio(massR)}</span></div>
       <div class="stat"><span class="stat-k">Target LNP Volume</span><span class="stat-v">${f2(target)} μL</span></div>
-      ${times > 1 ? `<div class="stat"><span class="stat-k">Bulk</span><span class="stat-v">×${times}</span></div>` : ''}
+      ${bulk ? `<div class="stat"><span class="stat-k">Bulk Total ×${times}</span><span class="stat-v">${f2(v.ethanolPhase * times * 1.5 + v.aqueousPhase * times * 1.2)} μL</span></div>` : ''}
     </div>`;
-    html += '<h3>Pipetting volumes</h3><div class="table-scroll"><table class="result"><thead><tr><th>Component</th><th>Volume (μL)</th></tr></thead><tbody>';
-    html += rows.map((row) => `<tr><td>${row[0]}</td><td>${f2(row[1])}</td></tr>`).join('');
-    if (times > 1) {
-      html += `<tr class="bulk"><td>Ethanol Master Mix ×${times} (1.5×)</td><td>${f2(v.ethanolMasterMix * times * 1.5)}</td></tr>`;
-      html += `<tr class="bulk"><td>Aqueous Master Mix ×${times} (1.2×)</td><td>${f2(v.aqueousMasterMix * times * 1.2)}</td></tr>`;
-      html += `<tr class="bulk total"><td>Bulk Total ×${times} (1.2×)</td><td>${f2(columnTotal * times * 1.2)}</td></tr>`;
-    }
-    html += '</tbody></table></div></div>';
+    html += '<h3>Pipetting volumes</h3>';
+    html += '<div class="phases">';
+    html += `<div class="phase phase-eth">
+      <div class="phase-head">🧪 Ethanol phase <span>${f2(v.ethanolPhase)} μL</span></div>
+      ${phaseTable(ethRows, v.ethanolPhase, 'Master mix (helper + chol + PEG + EtOH)', v.ethanolMasterMix, 1.5)}
+    </div>`;
+    html += `<div class="phase phase-aq">
+      <div class="phase-head">💧 Aqueous phase <span>${f2(v.aqueousPhase)} μL</span></div>
+      ${phaseTable(aqRows, v.aqueousPhase, 'Master mix (citrate + water)', v.aqueousMasterMix, 1.2)}
+    </div>`;
+    html += '</div>';
+    if (bulk) html += '<p class="caption">Ethanol-phase master mix excludes the ionizable lipid (added separately). Buffer factors: ethanol phase ×1.5, aqueous phase ×1.2.</p>';
+    html += '</div>';
     $('result').innerHTML = html;
   }
 

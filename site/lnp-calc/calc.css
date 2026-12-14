@@ -98,12 +98,25 @@
 
 .table-scroll{overflow-x:auto;margin-top:4px}
 table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-table.result{min-width:360px;background:var(--raised);border-radius:10px}
 table th,table td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
 table thead th{font-weight:600;color:var(--soft);font-size:13px}
 table.result tbody td:last-child{text-align:right;font-weight:500}
+tr.subtotal td{font-weight:700;color:var(--ink);border-top:1px solid var(--line)}
 tr.bulk td{color:var(--teal)}
 tr.bulk.total td{font-weight:700}
+
+/* ---- two-phase pipetting layout ---- */
+.phases{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.phase{background:var(--raised);border-radius:12px;box-shadow:0 0 0 1px rgba(21,40,64,.06);overflow:hidden}
+.phase-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  padding:11px 14px;font-size:14px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--line)}
+.phase-head span{font-weight:600;color:var(--teal);font-variant-numeric:tabular-nums}
+.phase .table-scroll{margin:0}
+.phase table.result{width:100%}
+.phase table td:first-child{color:var(--soft)}
+.phase table tr:last-child td{border-bottom:none}
+.phase-eth .phase-head{background:var(--teal-soft)}
+.phase-aq .phase-head{background:#EAF2EC}
 
 .hist-count{font-size:13px;font-weight:500;color:var(--faint)}
 
@@ -116,5 +129,6 @@ tr.bulk.total td{font-weight:700}
 .history-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
 
 @media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.phases{grid-template-columns:1fr}}
 @media (max-width:560px){.grid,.grid.quick{grid-template-columns:1fr}.panel{padding:24px 20px}.calc{padding:24px 16px 56px}
   .actions .go{flex:1 1 auto;justify-content:center}}
