@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LNP formulation · Lab Inventory</title>
+<link rel="stylesheet" href="../style.css">
+<!-- stlite runs the Streamlit app in lnp/ inside the browser (Python on
+     Pyodide/WebAssembly), so this page needs no server. Pinned: bump both
+     URLs together and check the pages still run. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.css">
+<style>
+  body{display:flex;flex-direction:column;height:100vh;margin:0}
+  .topnav{flex:none}
+  #lnp-app{flex:1;min-height:0;position:relative;overflow:auto}
+  #lnp-status{padding:24px 28px}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a class="brand" href="../">Lab Inventory</a>
+  <a href="../chemicals/">Building blocks</a>
+  <a href="../cells/">Cell lines</a>
+  <a href="../cells/freezer-map/">Freezer map</a>
+  <a href="../kits/">Kits</a>
+  <a href="../antibody/">Antibody</a>
+  <a href="../dna-plasmids/">DNA plasmids</a>
+  <a class="here" href="./">LNP formulation</a>
+</nav>
+
+<p class="status" id="lnp-status">Loading the LNP tools… the first visit downloads Python into the browser and can take 20–40 seconds; later visits are faster.</p>
+<div id="lnp-app"></div>
+
+<script type="module">
+import { mount } from 'https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.js';
+
+const status = document.getElementById('lnp-status');
+
+try {
+  const r = await fetch('app/files.json');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const manifest = await r.json();
+  const files = {};
+  for (const path of manifest.files) {
+    // Page names carry emoji and spaces; encode each segment for the URL only.
+    files[path] = { url: 'app/' + path.split('/').map(encodeURIComponent).join('/') };
+  }
+  mount(
+    {
+      entrypoint: manifest.entrypoint,
+      files,
+      requirements: ['pandas', 'numpy', 'plotly', 'matplotlib', 'openpyxl'],
+    },
+    document.getElementById('lnp-app'),
+  );
+  status.hidden = true;
+} catch (err) {
+  status.textContent = 'Could not load the LNP tools: ' + err.message;
+}
+</script>
+</body>
+</html>
