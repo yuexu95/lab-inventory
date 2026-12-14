@@ -15,50 +15,70 @@
   <a href="dataviz/">Data visualization</a>
 </nav>
 
-<header>
-  <div class="titles">
+<div class="home">
+  <section class="finder" role="search">
     <h1>Resources</h1>
-    <p>The lab's inventory and the tools we use around the bench, in one place.</p>
-  </div>
-  <div class="tally" id="built"></div>
-</header>
+    <p class="lede">Find what the lab has and where it is kept, or open one of the bench tools.</p>
+    <label class="visually-hidden" for="find">Search the inventory</label>
+    <input id="find" type="search" autocomplete="off" spellcheck="false"
+      placeholder="Search the inventory"
+      aria-describedby="find-help" aria-controls="found">
+    <p class="find-help" id="find-help">Type a name, CAS number or catalog number. Covers building blocks, cell lines and kit materials.</p>
+    <div class="found" id="found" aria-live="polite"></div>
+  </section>
 
-<main>
-  <p class="status" id="status">Loading…</p>
-  <div class="sections" id="sections"></div>
-</main>
+  <div class="doors">
+    <section class="door door-inventory" aria-labelledby="door-inventory">
+      <h2 id="door-inventory"><a href="inventory/">Lab Inventory</a></h2>
+      <p>On the shelves and in the freezer, rebuilt every night from the lab's Google Sheets.</p>
+      <ul class="index" id="index"></ul>
+      <a class="quiet-link" href="{{sheet:folder}}" target="_blank" rel="noopener">Open the sheets in Google Drive ↗</a>
+    </section>
+
+    <section class="door" aria-labelledby="door-lnp">
+      <h2 id="door-lnp"><a href="lnp/">LNP formulation</a></h2>
+      <p>Work out N/P ratios and lipid volumes, start from an FDA-approved formulation, or plan a DOE screen with a ready run sheet.</p>
+      <p class="fact"><strong id="lnp-count">7</strong> calculators that run in your browser</p>
+    </section>
+
+    <section class="door" aria-labelledby="door-dataviz">
+      <h2 id="door-dataviz"><a href="dataviz/">Data visualization</a></h2>
+      <p>Paste a table from Excel and get the GraphPad Prism template that fits it, with the table type and the catalog page.</p>
+      <p class="fact"><strong id="dataviz-count">124</strong> Prism templates</p>
+    </section>
+  </div>
+
+  <p class="built" id="built"></p>
+</div>
 
 <script>
 'use strict';
 
-function line(tag, className, text) {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
+const $ = (id) => document.getElementById(id);
+
+function node(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
 }
 
-// Sections without a sheet yet still belong to the inventory.
-const inventoryDefaults = [
-  { slug: 'antibody', title: 'Antibody', unit: ' items', count: 0 },
-  { slug: 'dna-plasmids', title: 'DNA plasmids', unit: ' items', count: 0 }
+// ---- the three doors ----
+
+// Sections whose sheet is not connected yet still have a page.
+const pending = [
+  { slug: 'antibody', title: 'Antibody' },
+  { slug: 'dna-plasmids', title: 'DNA plasmids' },
 ];
 
-function card(href, title, blurb) {
-  const node = line('a', 'section-card', '');
-  node.href = href;
-  node.appendChild(line('h2', '', title));
-  const body = line('div', 'card-body', '');
-  node.appendChild(body);
-  node.appendChild(line('p', '', blurb));
-  return { node, body };
-}
-
-function count(n, unit) {
-  const node = line('div', 'count', '');
-  node.appendChild(line('strong', '', n));
-  node.appendChild(document.createTextNode(unit));
-  return node;
+function indexRow(href, title, detail, extraClass) {
+  const li = node('li', extraClass || '');
+  const a = node('a', '');
+  a.href = href;
+  a.appendChild(node('span', 'what', title));
+  a.appendChild(node('span', 'how-many', detail));
+  li.appendChild(a);
+  return li;
 }
 
 fetch('summary.json')
@@ -67,41 +87,142 @@ fetch('summary.json')
     return r.json();
   })
   .then((data) => {
-    document.getElementById('built').textContent = 'rebuilt ' + data.built;
-    const wrap = document.getElementById('sections');
+    const when = new Date(data.built.replace(' UTC', 'Z').replace(' ', 'T'));
+    $('built').textContent = isNaN(when)
+      ? 'Updated ' + data.built
+      : 'Inventory updated ' + when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-    // Lab Inventory: one card, listing what each of its sections holds.
-    const inventory = data.sections.filter((s) => s.group === 'inventory');
-    for (const fallback of inventoryDefaults) {
-      if (!inventory.some((s) => s.slug === fallback.slug)) inventory.push(fallback);
+    const list = $('index');
+    for (const s of data.sections.filter((x) => x.group === 'inventory')) {
+      list.appendChild(indexRow(s.slug + '/', s.title, s.count + ' ' + s.unit.trim()));
+      if (s.slug === 'cells') list.appendChild(indexRow('cells/freezer-map/', 'Freezer map', '', 'sub'));
     }
-    const inv = card(
-      'inventory/',
-      'Lab Inventory',
-      "What is on the shelves and in the freezer, rebuilt every night from the lab's Google Sheets."
-    );
-    const parts = line('ul', 'parts', '');
-    for (const s of inventory) {
-      const item = line('li', '', s.title);
-      item.appendChild(line('span', '', s.count + ' ' + s.unit.trim()));
-      parts.appendChild(item);
+    for (const p of pending) {
+      if (!data.sections.some((x) => x.slug === p.slug)) {
+        list.appendChild(indexRow(p.slug + '/', p.title, 'no sheet yet', 'pending'));
+      }
     }
-    inv.body.appendChild(parts);
-    wrap.appendChild(inv.node);
-
-    // The tools sit beside it, one card each.
     for (const s of data.sections.filter((x) => x.group === 'tool')) {
-      const tool = card(s.slug + '/', s.title, s.blurb);
-      tool.body.appendChild(count(s.count, s.unit));
-      wrap.appendChild(tool.node);
+      const counter = $(s.slug + '-count');
+      if (counter) counter.textContent = s.count;
     }
-    document.getElementById('status').hidden = true;
   })
   .catch((err) => {
-    const status = document.getElementById('status');
-    status.hidden = false;
-    status.textContent = 'Could not load the summary: ' + err.message;
+    $('built').textContent = 'Could not load the inventory summary (' + err.message + '). The links still work.';
   });
+
+// ---- search across the inventory ----
+// The section data is fetched on first use, so the page itself stays light.
+
+let entries = null;
+
+function where(parts) {
+  return parts.filter(Boolean).join(', ');
+}
+
+async function loadEntries() {
+  const get = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [chem, cells, kits] = await Promise.all([
+    get('chemicals/data.json'), get('cells/data.json'), get('kits/data.json'),
+  ]);
+  const out = [];
+  for (const r of (chem && chem.records) || []) {
+    out.push({
+      section: 'Building blocks', slug: 'chemicals',
+      name: r.name || r.cas,
+      detail: where([r.box, r.position, r.cas && 'CAS ' + r.cas]),
+      href: 'chemicals/?q=' + encodeURIComponent(r.cas || r.name),
+      hay: [r.name, r.cas, r.catalog, r.vendor, r.position].join(' ').toLowerCase(),
+    });
+  }
+  for (const r of (cells && cells.records) || []) {
+    const spots = (r.locations || []).map((l) => l.box + ' ' + l.row + l.col);
+    out.push({
+      section: 'Cell lines', slug: 'cells',
+      name: r.name,
+      detail: where([spots.slice(0, 2).join('; ') + (spots.length > 2 ? '…' : ''), r.catalog && 'ATCC ' + r.catalog]),
+      href: 'cells/?q=' + encodeURIComponent(r.name),
+      hay: [r.name, r.catalog, r.organism, r.tissue, r.marker].join(' ').toLowerCase(),
+    });
+  }
+  for (const kit of (kits && kits.kits) || []) {
+    const href = 'kits/#' + encodeURIComponent(kit.name);
+    out.push({ section: 'Kits', slug: 'kits', name: kit.name, detail: 'kit', href, hay: kit.name.toLowerCase() });
+    for (const group of (kit.materials && kit.materials.groups) || []) {
+      for (const item of group.items) {
+        out.push({
+          section: 'Kits', slug: 'kits',
+          name: item.name,
+          detail: where(['in ' + kit.name, item.catalog && 'cat. ' + item.catalog]),
+          href: href + '/materials',
+          hay: [item.name, item.catalog, item.cas, item.vendor].join(' ').toLowerCase(),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+const PER_SECTION = 5;
+
+function show(query) {
+  const found = $('found');
+  found.replaceChildren();
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return;
+
+  const hits = entries.filter((e) => words.every((w) => e.hay.includes(w)));
+  if (!hits.length) {
+    found.appendChild(node('p', 'none', 'Nothing in the inventory matches “' + query + '”. Try a CAS number, a catalog number or part of the name.'));
+    return;
+  }
+  const bySection = new Map();
+  for (const h of hits) {
+    if (!bySection.has(h.section)) bySection.set(h.section, []);
+    bySection.get(h.section).push(h);
+  }
+  for (const [section, list] of bySection) {
+    const block = node('div', 'found-group');
+    block.appendChild(node('h3', '', section));
+    const ul = node('ul', '');
+    for (const h of list.slice(0, PER_SECTION)) {
+      const a = node('a', '');
+      a.href = h.href;
+      a.appendChild(node('span', 'what', h.name));
+      a.appendChild(node('span', 'where', h.detail));
+      const li = node('li', '');
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+    block.appendChild(ul);
+    if (list.length > PER_SECTION && list[0].slug !== 'kits') {
+      const more = node('a', 'more', 'See all ' + list.length + ' in ' + section);
+      more.href = list[0].slug + '/?q=' + encodeURIComponent(query);
+      block.appendChild(more);
+    }
+    found.appendChild(block);
+  }
+}
+
+let loading = null;
+async function search() {
+  const query = $('find').value.trim();
+  if (!entries) {
+    if (query) $('found').replaceChildren(node('p', 'none', 'Loading the inventory…'));
+    loading = loading || loadEntries();
+    entries = await loading;
+  }
+  show($('find').value.trim());
+}
+
+$('find').addEventListener('input', search);
+$('find').addEventListener('focus', () => { loading = loading || loadEntries(); }, { once: true });
+$('find').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const first = $('found').querySelector('a');
+    if (first) location.href = first.href;
+  }
+});
 </script>
 </body>
 </html>

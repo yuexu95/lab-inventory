@@ -25,13 +25,14 @@ body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.
 .wrap{max-width:calc(1180px + 2 * max(16px,env(safe-area-inset-left,0px)));margin:0 auto;display:grid;gap:20px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px}
 /* Resources site nav, in this page's own colours (dark mode included) */
-.topnav{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line);
-  padding:12px max(28px,env(safe-area-inset-right,0px)) 12px max(28px,env(safe-area-inset-left,0px));
-  font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;line-height:1.4}
-.topnav a{color:var(--muted);text-decoration:none}
+.topnav{display:flex;gap:6px 26px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line);
+  padding:14px max(28px,env(safe-area-inset-right,0px)) 0 max(28px,env(safe-area-inset-left,0px));
+  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:15px;line-height:1.4}
+.topnav a{color:var(--muted);text-decoration:none;padding-bottom:11px;border-bottom:2px solid transparent;margin-bottom:-1px}
 .topnav a:hover{color:var(--fg)}
-.topnav a.here{color:var(--fg);font-weight:600}
-.topnav .brand{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--fg);margin-right:8px}
+.topnav a.here{color:var(--fg);border-bottom-color:var(--accent)}
+.topnav a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.topnav .brand{font-size:17px;font-weight:600;color:var(--fg);margin-right:10px}
 @media (max-width:860px){.topnav{padding-left:16px;padding-right:16px}}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 header > div{min-width:0}
