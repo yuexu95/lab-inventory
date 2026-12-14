@@ -27,6 +27,13 @@ dist/                         build output (gitignored)
 | Kits | *Kit* — id in `inventory/kits.py` | `/kits/` |
 | LNP formulation | none — the app in `lnp/` | `/lnp/` |
 
+Every section title (and its card on the landing page) has an **Edit in Google
+Sheets** link, so whoever spots a mistake can fix it at the source. The links
+are filled in at build time from each module's `SHEET_ID`: a page writes
+`href="{{sheet:<slug>}}"`, and `{{sheet:folder}}` is the shared
+[Drive folder](https://drive.google.com/drive/folders/1l-D2Ot-VnwWEupCyqkCMrLd9pykWdI2U)
+(`DRIVE_FOLDER` in `build.py`), used until a section has a sheet of its own.
+
 Columns are found by their header, so column order in a sheet does not matter,
 and a title row above the header is fine. Every tab is read; a tab with no
 recognisable header is skipped with a note in the build log.

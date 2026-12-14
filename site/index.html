@@ -21,7 +21,10 @@
 
 <header>
   <div class="titles">
-    <h1>Lab Inventory</h1>
+    <div class="title-row">
+      <h1>Lab Inventory</h1>
+      <a class="sheet-link" href="{{sheet:folder}}" target="_blank" rel="noopener">All sheets in Google Drive ↗</a>
+    </div>
     <p>What is on the shelves and in the freezer. Rebuilt from the lab's Google Sheets every night, so edit the sheet and this follows.</p>
   </div>
   <div class="tally" id="built"></div>
@@ -72,10 +75,27 @@ fetch('summary.json')
       }
     }
     for (const s of sections) {
-      const card = document.createElement('a');
-      card.className = 'section-card';
-      card.href = s.slug + '/';
-      card.appendChild(line('h2', '', s.title));
+      const card = line('div', 'section-card', '');
+      const row = line('div', 'title-row', '');
+      const title = line('a', 'card-link', s.title);
+      title.href = s.slug + '/';
+      const h2 = line('h2', '', '');
+      h2.appendChild(title);
+      row.appendChild(h2);
+      // Sections built from a sheet link to it; those without one yet link to
+      // the Drive folder where their sheet will go. The LNP tools have none.
+      const sheet = s.sheet || (sectionDefaults.some((d) => d.slug === s.slug) ? data.folder : '');
+      if (sheet) {
+        const edit = line('a', 'sheet-link', s.sheet ? 'Edit sheet ↗' : 'Drive folder ↗');
+        edit.href = sheet;
+        edit.target = '_blank';
+        edit.rel = 'noopener';
+        edit.title = s.sheet
+          ? 'Open ' + s.title + ' in Google Sheets to update it'
+          : 'Open the Google Drive folder that holds the inventory sheets';
+        row.appendChild(edit);
+      }
+      card.appendChild(row);
       const count = line('div', 'count', '');
       count.appendChild(line('strong', '', s.count));
       count.appendChild(document.createTextNode(s.unit));

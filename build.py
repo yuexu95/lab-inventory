@@ -23,6 +23,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -35,10 +36,40 @@ SITE = ROOT / "site"
 DIST = ROOT / "dist"
 LNP = ROOT / "lnp"
 
+# The Google Drive folder holding every inventory sheet. Pages without a sheet
+# of their own yet (Antibody, DNA plasmids) and the landing page link here.
+DRIVE_FOLDER = "https://drive.google.com/drive/folders/1l-D2Ot-VnwWEupCyqkCMrLd9pykWdI2U"
+
 # Order here is the order on the landing page. Adding a section means adding a
 # module with SLUG, TITLE, UNIT, BLURB, SHEET_ID and build(), a matching
 # site/<slug>/ page, and a link in the nav of the other pages.
 SECTIONS = [chemicals, cells, kits]
+
+
+def sheet_url(section):
+    return f"https://docs.google.com/spreadsheets/d/{section.SHEET_ID}/edit"
+
+
+def link_sheets(dist):
+    """Fill the {{sheet:<slug>}} placeholders in the pages with sheet links.
+
+    Each section's link comes from its module's SHEET_ID, so a new sheet only
+    needs changing there; {{sheet:folder}} is the shared Drive folder.
+    """
+    urls = {section.SLUG: sheet_url(section) for section in SECTIONS}
+    urls["folder"] = DRIVE_FOLDER
+
+    def fill(match):
+        key = match.group(1)
+        if key not in urls:
+            sys.exit(f"Unknown sheet placeholder {{{{sheet:{key}}}}}; use one of {sorted(urls)}")
+        return urls[key]
+
+    for page in dist.rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        filled = re.sub(r"\{\{sheet:([\w-]+)\}\}", fill, text)
+        if filled != text:
+            page.write_text(filled, encoding="utf-8")
 
 
 def build_lnp(out_dir):
@@ -77,6 +108,7 @@ def main():
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(SITE, DIST)
+    link_sheets(DIST)
 
     summary = []
     for section in SECTIONS:
@@ -100,6 +132,7 @@ def main():
                 "title": section.TITLE,
                 "unit": section.UNIT,
                 "blurb": section.BLURB,
+                "sheet": sheet_url(section),
                 **info,
             }
         )
@@ -117,7 +150,7 @@ def main():
 
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     (DIST / "summary.json").write_text(
-        json.dumps({"built": built, "sections": summary}, ensure_ascii=False, indent=1),
+        json.dumps({"built": built, "folder": DRIVE_FOLDER, "sections": summary}, ensure_ascii=False, indent=1),
         encoding="utf-8",
     )
     print(f"built -> {DIST}")
