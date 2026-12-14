@@ -7,9 +7,9 @@ const BOXES = {
   'Box D': { rows: 10, cols: 10 },
 };
 const LETTERS = 'ABCDEFGHIJKLMNOP';
-// One colour per program, muted to sit on the paper background. Cycles past eight.
-const PALETTE = ['#3F6E63', '#B4661F', '#6F4E7C', '#3F5F8A', '#6B7A2E', '#9B3E3A', '#A05C74', '#74553A'];
-const NO_PROGRAM = '#6B7570';
+// One colour per program: the lab website's blue and gold first, then distinct hues. Cycles past eight.
+const PALETTE = ['#0A6FC2', '#B88A00', '#7A4FA0', '#1F8A70', '#C0503A', '#5A6472', '#A0527A', '#6B7A2E'];
+const NO_PROGRAM = '#8A919B';
 
 const el = {
   boxes: document.getElementById('boxes'),

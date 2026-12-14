@@ -47,6 +47,17 @@ try {
       entrypoint: manifest.entrypoint,
       files,
       requirements: ['pandas', 'numpy', 'plotly', 'matplotlib', 'openpyxl'],
+      // The lab website's colours (yuexu95.github.io), in place of Streamlit's red.
+      streamlitConfig: {
+        'theme.base': 'light',
+        'theme.primaryColor': '#0A6FC2',
+        'theme.backgroundColor': '#FFFFFF',
+        'theme.secondaryBackgroundColor': '#EEF3F8',
+        'theme.textColor': '#15171A',
+        'theme.borderColor': '#D8E0E8',
+        'theme.baseRadius': '12px',
+        'theme.font': 'sans-serif',
+      },
     },
     document.getElementById('lnp-app'),
   );

@@ -6,7 +6,7 @@
 <title>Resources</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="dotted">
 
 <nav class="topnav">
   <a class="brand here" href="./">Resources</a>
@@ -16,35 +16,39 @@
 </nav>
 
 <div class="home">
-  <section class="finder" role="search">
+  <section class="finder tile" role="search">
     <h1>Resources</h1>
     <p class="lede">Find what the lab has and where it is kept, or open one of the bench tools.</p>
-    <label class="visually-hidden" for="find">Search the inventory</label>
+    <div class="finder-box">
+    <label class="mark-label" for="find">Search the inventory</label>
     <input id="find" type="search" autocomplete="off" spellcheck="false"
-      placeholder="Search the inventory"
+      placeholder="e.g. DOTAP, 57-88-5 or HEK293T"
       aria-describedby="find-help" aria-controls="found">
-    <p class="find-help" id="find-help">Type a name, CAS number or catalog number. Covers building blocks, cell lines and kit materials.</p>
+    <p class="find-help" id="find-help">Search by name, CAS number or catalog number across building blocks, cell lines and kit materials.</p>
     <div class="found" id="found" aria-live="polite"></div>
+    </div>
   </section>
 
   <div class="doors">
-    <section class="door door-inventory" aria-labelledby="door-inventory">
+    <section class="door door-inventory tile" aria-labelledby="door-inventory">
       <h2 id="door-inventory"><a href="inventory/">Lab Inventory</a></h2>
       <p>On the shelves and in the freezer, rebuilt every night from the lab's Google Sheets.</p>
       <ul class="index" id="index"></ul>
       <a class="quiet-link" href="{{sheet:folder}}" target="_blank" rel="noopener">Open the sheets in Google Drive ↗</a>
     </section>
 
-    <section class="door" aria-labelledby="door-lnp">
+    <section class="door tile" aria-labelledby="door-lnp">
       <h2 id="door-lnp"><a href="lnp/">LNP formulation</a></h2>
       <p>Work out N/P ratios and lipid volumes, start from an FDA-approved formulation, or plan a DOE screen with a ready run sheet.</p>
-      <p class="fact"><strong id="lnp-count">7</strong> calculators that run in your browser</p>
+      <p class="fact"><strong id="lnp-count">7</strong><span>calculators that run in your browser</span></p>
+      <a class="go" href="lnp/">Open the calculators</a>
     </section>
 
-    <section class="door" aria-labelledby="door-dataviz">
+    <section class="door tile" aria-labelledby="door-dataviz">
       <h2 id="door-dataviz"><a href="dataviz/">Data visualization</a></h2>
       <p>Paste a table from Excel and get the GraphPad Prism template that fits it, with the table type and the catalog page.</p>
-      <p class="fact"><strong id="dataviz-count">124</strong> Prism templates</p>
+      <p class="fact"><strong id="dataviz-count">124</strong><span>Prism templates</span></p>
+      <a class="go" href="dataviz/">Open the template picker</a>
     </section>
   </div>
 
